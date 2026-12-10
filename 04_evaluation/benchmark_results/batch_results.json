@@ -1,0 +1,203 @@
+[
+    {
+        "invoice_number": "567568",
+        "invoice_date": "Aug. 3, 2023",
+        "seller": "COOL INNOVATIONS INC.",
+        "client": "brian@brianbossierdesign.com",
+        "iban": null,
+        "total": 9822.0,
+        "table": {
+            "columns": [
+                "ITEM",
+                "Quantity",
+                "Unit Price",
+                "Sub Total"
+            ],
+            "rows": [
+                {
+                    "3M SJ3519FR Scotchmate Fast HK": 6,
+                    "Quantity": 6,
+                    "Sub Total": 504,
+                    "Unit Price": 84
+                },
+                {
+                    "3M 355 Superior Box Seal. Tape": 8,
+                    "Quantity": 8,
+                    "Sub Total": 56,
+                    "Unit Price": 7
+                },
+                {
+                    "Devcon 10130 Steel Putty": 10,
+                    "Quantity": 10,
+                    "Sub Total": 4580,
+                    "Unit Price": 458
+                },
+                {
+                    "A/O Overlap Disc 2x8-32x4* 120": 3,
+                    "Quantity": 3,
+                    "Sub Total": 6,
+                    "Unit Price": 2
+                },
+                {
+                    "Dynabrade 58410 ORB Sander 8*": 4,
+                    "Quantity": 4,
+                    "Sub Total": 2008,
+                    "Unit Price": 502
+                },
+                {
+                    "3M 05532 Surf. Cond. Disc": 9,
+                    "Quantity": 9,
+                    "Sub Total": 9,
+                    "Unit Price": 1
+                },
+                {
+                    "3M 5010 Polyure. Multipurp Adh Cream 1/10 gal": 4,
+                    "Quantity": 4,
+                    "Sub Total": 56,
+                    "Unit Price": 14
+                }
+            ]
+        },
+        "subtotal": 7219.0,
+        "tax": null,
+        "discount": null,
+        "grand_total": 9822.0,
+        "confidence_score": 0.89,
+        "validation_warnings": [
+            "Ecart trop important pour être expliqué par une taxe normale. Probable ligne manquante ou extraction incomplète.",
+            "Incoherence du total global : Calcule (sous-total + tax - remise) = 7219.0, declare dans le document = 9822.0."
+        ],
+        "validation_summary": "2 erreur(s) mineure(s) detectee(s) sur 9 verifications. Facture globalement fiable. Score de confiance : 89%.",
+        "file_name": "batch3-0999.jpg",
+        "processing_time_sec": 62.29
+    },
+    {
+        "invoice_number": null,
+        "invoice_date": null,
+        "seller": null,
+        "client": null,
+        "iban": null,
+        "total": 37802.0,
+        "table": {
+            "columns": [
+                "Description",
+                "Qty",
+                "U. Price",
+                "Amount"
+            ],
+            "rows": [
+                {
+                    "Amount": 1350,
+                    "Description": "Akzo 314849 Hardener CA-116",
+                    "Qty": 9,
+                    "U. Price": 150
+                },
+                {
+                    "Amount": 340,
+                    "Description": "PPT SHAPE, WING/FUSELAGE",
+                    "Qty": 10,
+                    "U. Price": 34
+                },
+                {
+                    "Amount": 7280,
+                    "Description": "3MScotchcal Fluorescen 24\"x50y",
+                    "Qty": 10,
+                    "U. Price": 728
+                },
+                {
+                    "Amount": 72,
+                    "Description": "3M 425 Aluminum Foil 1\"",
+                    "Qty": 3,
+                    "U. Price": 24
+                },
+                {
+                    "Amount": 96,
+                    "Description": "3M Stikit Low Profile Disc Pad",
+                    "Qty": 6,
+                    "U. Price": 16
+                },
+                {
+                    "Amount": 5050,
+                    "Description": "DC #3110 Silicone 40LBS.",
+                    "Qty": 5,
+                    "U. Price": 1010
+                },
+                {
+                    "Amount": 440,
+                    "Description": "3M SJ3418FR Scotchmate Fast LP",
+                    "Qty": 10,
+                    "U. Price": 44
+                },
+                {
+                    "Amount": 13550,
+                    "Description": "3M SW 2216 Epoxy Adh. Part B",
+                    "Qty": 10,
+                    "U. Price": 1355
+                },
+                {
+                    "Amount": 42,
+                    "Description": "3M 5P71/07194 Part. Filter",
+                    "Qty": 3,
+                    "U. Price": 14
+                },
+                {
+                    "Amount": 138,
+                    "Description": "3M SJ3419FR Scotchmate Fast HK",
+                    "Qty": 3,
+                    "U. Price": 46
+                },
+                {
+                    "Amount": 567,
+                    "Description": "3M 4955 VHB Tape 1/2\"x36yds 80Mil White",
+                    "Qty": 7,
+                    "U. Price": 81
+                },
+                {
+                    "Amount": 24,
+                    "Description": "Loctite 243 Threadlocker",
+                    "Qty": 1,
+                    "U. Price": 24
+                },
+                {
+                    "Amount": 414,
+                    "Description": "3M 13084 Finesse-it Finishing",
+                    "Qty": 6,
+                    "U. Price": 69
+                },
+                {
+                    "Amount": 936,
+                    "Description": "3M #4298 Primer - Gallon",
+                    "Qty": 8,
+                    "U. Price": 117
+                },
+                {
+                    "Amount": 5,
+                    "Description": "3M Masking Tape 231 - 1/8\"",
+                    "Qty": 5,
+                    "U. Price": 1
+                },
+                {
+                    "Amount": 7056,
+                    "Description": "3M 8663HS PPT Transparent 12\"x 36yds",
+                    "Qty": 4,
+                    "U. Price": 1764
+                },
+                {
+                    "Amount": 442,
+                    "Description": "3M SJ3541 Dual Lock BLACK 1\" x 50yds",
+                    "Qty": 2,
+                    "U. Price": 221
+                }
+            ]
+        },
+        "subtotal": 37802.0,
+        "tax": null,
+        "discount": null,
+        "grand_total": 37802.0,
+        "confidence_score": 1.0,
+        "validation_warnings": [],
+        "validation_summary": "Facture validee avec succes. 19 verifications effectuees, aucune erreur detectee. Score de confiance : 100%.",
+        "file_name": "batch3-1000.jpg",
+        "processing_time_sec": 100.47
+    }
+]

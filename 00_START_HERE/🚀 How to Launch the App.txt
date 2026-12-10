@@ -1,0 +1,67 @@
+EnergyInvoice Checker (P33) - Guide de lancement rapide
+=======================================================
+Le backend FastAPI sert aussi les 3 interfaces web (pas de serveur front séparé).
+Toutes les commandes sont pour PowerShell. Racine du projet :
+  C:\Users\LENOVO\Desktop\Projects\Projet Web 2IDSD\P33_EnergyInvoice_Checker
+
+
+1. Installation (une seule fois)
+--------------------------------
+cd "C:\Users\LENOVO\Desktop\Projects\Projet Web 2IDSD\P33_EnergyInvoice_Checker\01_backend"
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install --only-binary=:all: -r requirements.txt -c constraints.txt
+
+
+2. Configuration (une seule fois)
+---------------------------------
+Copy-Item ..\06_docs\.env.example_reference .env
+Puis ouvrir 01_backend\.env et renseigner au minimum :
+  DATABASE_URL   (PostgreSQL Neon, format postgresql+asyncpg://...)
+  SECRET_KEY     (clé JWT : python -c "import secrets; print(secrets.token_hex(32))")
+Variables facultatives : DEBUG, PDF_DPI, PDF_MAX_PAGES, POPPLER_PATH,
+  KAGGLE_OCR_URL
+Ne jamais versionner le fichier .env.
+
+
+3. Démarrer le serveur
+----------------------
+cd "C:\Users\LENOVO\Desktop\Projects\Projet Web 2IDSD\P33_EnergyInvoice_Checker\01_backend"
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+Attendre le message "Application startup complete" (préchargement PaddleOCR CPU).
+Arrêt : Ctrl+C.
+
+
+4. URLs
+-------
+Extraction & contrôle : http://127.0.0.1:8000/ui
+Dashboard KPI         : http://127.0.0.1:8000/dashboard
+Vue Split-Screen      : http://127.0.0.1:8000/split-screen
+Swagger (API)         : http://127.0.0.1:8000/docs
+Santé                 : http://127.0.0.1:8000/health   -> {"status":"ok"}
+
+
+5. Tests (dans un second terminal)
+----------------------------------
+cd "C:\Users\LENOVO\Desktop\Projects\Projet Web 2IDSD\P33_EnergyInvoice_Checker\05_tests"
+$env:PYTHONPATH = "..\01_backend"
+python run_all_tests.py          (17 tests)
+python test_phase2_lineage.py    (9 tests)
+python test_new_validation.py
+python test_num_conversion.py
+
+
+6. Évaluation (serveur démarré)
+-------------------------------
+cd "C:\Users\LENOVO\Desktop\Projects\Projet Web 2IDSD\P33_EnergyInvoice_Checker\04_evaluation\metrics"
+python run_evaluation.py
+-> rapport : 03_data\sample_results\evaluation_report.json
+
+
+7. Points à connaître
+---------------------
+- Moteur par défaut de l'interface : PP-OCR (local CPU).
+- Moteur unique : PP-OCR. Un autre extractor_type est refusé (HTTP 400).
+- Tolérance des contrôles financiers : +/- 0,05.
+- Documents privés : un autre utilisateur reçoit 404, une route protégée sans jeton renvoie 401.

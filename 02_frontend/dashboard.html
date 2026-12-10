@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EnergyInvoice Checker — Dashboard KPIs & Anomalies</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js servi en local (démo hors-ligne) ; repli CDN si le fichier est absent -->
+    <script src="/static/assets/chart.umd.min.js"></script>
+    <script>window.Chart || document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js@4"><\/script>')</script>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --panel: #161b22;
+            --panel-card: #21262d;
+            --border: #30363d;
+            --accent-blue: #58a6ff;
+            --accent-purple: #bc8cff;
+            --accent-cyan: #39c5bb;
+            --success: #238636;
+            --warning: #d29922;
+            --danger: #f85149;
+            --text: #c9d1d9;
+            --text-heading: #f0f6fc;
+            --text-muted: #8b949e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 1.5rem 2rem;
+        }
+
+        /* Top Nav */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.8rem 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--text-heading);
+            background: linear-gradient(135deg, #79c0ff 0%, #d2a8ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .nav-btn {
+            background: rgba(88, 166, 255, 0.1);
+            color: var(--accent-blue);
+            border: 1px solid rgba(88, 166, 255, 0.3);
+            padding: 0.45rem 1rem;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .nav-btn:hover {
+            background: rgba(88, 166, 255, 0.2);
+            border-color: var(--accent-blue);
+        }
+
+        .user-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--panel-card);
+            border: 1px solid var(--border);
+            padding: 0.35rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        .avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #58a6ff, #bc8cff);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        /* Page Title */
+        .page-header {
+            margin-bottom: 2rem;
+        }
+
+        .page-header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-heading);
+        }
+
+        .page-header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-top: 0.3rem;
+        }
+
+        /* KPI Cards Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.2rem;
+            margin-bottom: 2rem;
+        }
+
+        .kpi-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.3rem;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            border-color: #58a6ff;
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+        }
+
+        .kpi-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.8rem;
+        }
+
+        .kpi-title {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .kpi-icon {
+            font-size: 1.4rem;
+        }
+
+        .kpi-val {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--text-heading);
+            margin-bottom: 0.4rem;
+        }
+
+        .kpi-trend {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #3fb950;
+            background: rgba(63, 185, 80, 0.15);
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+        }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.4rem;
+        }
+
+        .chart-card h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-heading);
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Recent Invoices Table */
+        .table-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.4rem;
+            margin-bottom: 2rem;
+        }
+
+        .table-card h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-heading);
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .custom-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        .custom-table th {
+            text-align: left;
+            padding: 0.8rem 1rem;
+            background: var(--panel-card);
+            color: var(--text-muted);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .custom-table td {
+            padding: 0.9rem 1rem;
+            border-bottom: 1px solid rgba(48, 54, 61, 0.5);
+            color: var(--text);
+        }
+
+        .custom-table tr:hover td {
+            background: rgba(88, 166, 255, 0.04);
+        }
+
+        .badge-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-reconciled {
+            background: rgba(35, 134, 54, 0.2);
+            color: #3fb950;
+            border: 1px solid rgba(63, 185, 80, 0.3);
+        }
+
+        .badge-discrepancy,
+        .badge-warning {
+            background: rgba(248, 81, 73, 0.15);
+            color: #f85149;
+            border: 1px solid rgba(248, 81, 73, 0.35);
+        }
+
+        .badge-engine {
+            background: rgba(188, 140, 255, 0.15);
+            color: var(--accent-purple);
+            border: 1px solid rgba(188, 140, 255, 0.3);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navigation Header -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span>⚡</span> EnergyInvoice Checker — P33
+        </div>
+        <div class="nav-links">
+            <a href="/ui" class="nav-btn">📄 Espace Extraction</a>
+            <a href="/split-screen" class="nav-btn">⚡ Vue Split-Screen</a>
+            <a href="/docs" class="nav-btn" target="_blank">📚 Swagger API</a>
+            <div class="user-badge">
+                <div class="avatar" id="dashAvatar">E</div>
+                <span id="dashUserLabel" style="font-weight: 600; color: var(--text-heading);">Session Active</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header Section -->
+    <div class="page-header">
+        <h1>📊 Tableau de Bord &amp; Contrôle des Factures d'Énergie</h1>
+        <p>Statistiques temps réel issues de PostgreSQL : volume traité, détection d'anomalies HT/TVA/TTC et scores de confiance.</p>
+    </div>
+
+    <!-- KPI Grid -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="kpi-title">Factures Analysées</span>
+                <span class="kpi-icon">📑</span>
+            </div>
+            <div class="kpi-val" id="kpiTotal">—</div>
+            <div class="kpi-trend" id="kpiTotalSub">Base PostgreSQL</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="kpi-title">Taux de Cohérence</span>
+                <span class="kpi-icon">✅</span>
+            </div>
+            <div class="kpi-val" style="color: #3fb950;" id="kpiValidRate">—</div>
+            <div class="kpi-trend" id="kpiAnomalyCount">0 anomalie détectée</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="kpi-title">Temps Moyen d'Analyse</span>
+                <span class="kpi-icon">⚡</span>
+            </div>
+            <div class="kpi-val" style="color: var(--accent-blue);" id="kpiAvgTime">—</div>
+            <div class="kpi-trend">PaddleOCR + Réconciliation</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="kpi-title">Score Pondéré Moyen</span>
+                <span class="kpi-icon">🎯</span>
+            </div>
+            <div class="kpi-val" style="color: var(--accent-purple);" id="kpiAvgScore">—</div>
+            <div class="kpi-trend">Weighted Scorer</div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="charts-grid">
+        <div class="chart-card">
+            <h3>📈 Conformité Financière des Factures</h3>
+            <div style="height: 280px; position: relative;">
+                <canvas id="monthlyChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h3>🏭 Factures par Fournisseur</h3>
+            <div style="height: 280px; position: relative; display: flex; align-items: center; justify-content: center;">
+                <canvas id="supplierChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Documents Table -->
+    <div class="table-card">
+        <h3>
+            <span>📋 Factures d'Énergie Contrôlées</span>
+            <span style="font-size: 0.85rem; font-weight: 500; color: var(--text-muted);" id="tableSyncStatus">Chargement depuis l'API...</span>
+        </h3>
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>N° Facture</th>
+                    <th>Fournisseur</th>
+                    <th>Date</th>
+                    <th>Montant HT</th>
+                    <th>TVA</th>
+                    <th>Total TTC</th>
+                    <th>Moteur</th>
+                    <th>Statut &amp; Action</th>
+                </tr>
+            </thead>
+            <tbody id="recentInvoicesBody">
+                <tr><td colspan="8" style="text-align:center;color:var(--text-muted);">Chargement en cours...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const email = localStorage.getItem('ocr_email');
+        if (email) {
+            document.getElementById('dashUserLabel').textContent = email;
+            document.getElementById('dashAvatar').textContent = email.charAt(0).toUpperCase();
+        }
+
+        let statusChart = null;
+        let supplierChart = null;
+
+        function fmtAmount(v) {
+            return v != null ? Number(v).toFixed(2) : '—';
+        }
+
+        async function loadDashboardStats() {
+            const token = localStorage.getItem('ocr_jwt');
+            const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+            try {
+                const res = await fetch('/documents/stats', { headers });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+
+                document.getElementById('kpiTotal').textContent = data.total_factures;
+                document.getElementById('kpiTotalSub').textContent = `${data.valides} conforme(s) · ${data.anomalies} à vérifier`;
+                document.getElementById('kpiValidRate').textContent = `${data.taux_validation}%`;
+                document.getElementById('kpiAnomalyCount').textContent = `${data.valides} conforme(s) · ${data.anomalies} à vérifier`;
+                document.getElementById('kpiAvgTime').textContent = `${data.temps_moyen_s} s`;
+                document.getElementById('kpiAvgScore').textContent = `${data.score_moyen_pct}%`;
+                document.getElementById('tableSyncStatus').textContent = `Synchronisé (${data.total_factures} facture(s))`;
+
+                // Chart 1: Bar chart Valides vs Anomalies
+                const ctxMonthly = document.getElementById('monthlyChart').getContext('2d');
+                if (statusChart) statusChart.destroy();
+                statusChart = new Chart(ctxMonthly, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Factures Conformes (HT+TVA=TTC)', 'Anomalies / À vérifier'],
+                        datasets: [{
+                            label: 'Nombre de factures',
+                            data: [data.valides, data.anomalies],
+                            backgroundColor: ['rgba(63, 185, 80, 0.7)', 'rgba(248, 81, 73, 0.7)'],
+                            borderColor: ['#3fb950', '#f85149'],
+                            borderWidth: 2,
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { color: 'rgba(48, 54, 61, 0.4)' }, ticks: { color: '#c9d1d9' } },
+                            y: { beginAtZero: true, ticks: { precision: 0, color: '#8b949e' }, grid: { color: 'rgba(48, 54, 61, 0.4)' } }
+                        }
+                    }
+                });
+
+                // Chart 2: répartition par fournisseur (toutes les factures du tableau)
+                const ctxSupplier = document.getElementById('supplierChart').getContext('2d');
+                if (supplierChart) supplierChart.destroy();
+                const bySupplier = {};
+                (data.recent || []).forEach(r => {
+                    const v = r.vendeur || 'Non identifié';
+                    bySupplier[v] = (bySupplier[v] || 0) + 1;
+                });
+                const supplierNames = Object.keys(bySupplier).sort((a, b) => bySupplier[b] - bySupplier[a]);
+                supplierChart = new Chart(ctxSupplier, {
+                    type: 'doughnut',
+                    data: {
+                        labels: supplierNames,
+                        datasets: [{
+                            data: supplierNames.map(n => bySupplier[n]),
+                            backgroundColor: ['#58a6ff', '#3fb950', '#f0883e', '#bc8cff', '#f85149', '#d29922', '#39c5cf', '#db61a2'],
+                            borderColor: '#161b22',
+                            borderWidth: 3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'right', labels: { color: '#c9d1d9', font: { family: 'Outfit', size: 12 } } }
+                        }
+                    }
+                });
+
+                // Table rows
+                const tbody = document.getElementById('recentInvoicesBody');
+                tbody.innerHTML = '';
+                if (!data.recent || data.recent.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:1.5rem;">Aucune facture enregistrée pour le moment. <a href="/ui" style="color:var(--accent-blue);">Importer une facture d\'énergie →</a></td></tr>';
+                    return;
+                }
+
+                data.recent.forEach(item => {
+                    const tr = document.createElement('tr');
+                    const isValid = item.statut_validation === 'valide';
+                    const badgeClass = isValid ? 'badge-reconciled' : 'badge-warning';
+                    const badgeText = isValid ? '✅ CONFORME' : `🚨 ANOMALIE (${item.nb_anomalies})`;
+
+                    tr.innerHTML = `
+                        <td style="font-weight: 600; color: var(--text-heading);"></td>
+                        <td></td>
+                        <td></td>
+                        <td>${fmtAmount(item.sous_total)}</td>
+                        <td>${fmtAmount(item.taxe)}</td>
+                        <td style="font-weight: 700; color: var(--accent-blue);">${fmtAmount(item.total)}</td>
+                        <td><span class="badge-engine"></span></td>
+                        <td>
+                            <span class="badge-status ${badgeClass}">${badgeText}</span>
+                            <a href="/split-screen?doc_id=${item.document_id}" class="nav-btn" style="margin-left:0.5rem;padding:0.2rem 0.5rem;font-size:0.75rem;">🔍 Ouvrir</a>
+                        </td>
+                    `;
+                    tr.children[0].textContent = item.numero_facture;
+                    tr.children[1].textContent = item.vendeur;
+                    tr.children[2].textContent = item.date_facture;
+                    tr.children[6].firstChild.textContent = item.extracteur;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                document.getElementById('tableSyncStatus').textContent = 'Erreur de chargement (' + err.message + ')';
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', loadDashboardStats);
+    </script>
+</body>
+
+</html>

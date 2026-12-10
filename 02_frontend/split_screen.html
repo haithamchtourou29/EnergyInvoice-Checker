@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EnergyInvoice Checker — Vue Split-Screen &amp; Réconciliation</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d1117;
+            --panel: #161b22;
+            --panel-card: #21262d;
+            --border: #30363d;
+            --accent-blue: #58a6ff;
+            --accent-purple: #bc8cff;
+            --success: #238636;
+            --success-glow: rgba(35, 134, 54, 0.25);
+            --danger: #f85149;
+            --danger-glow: rgba(248, 81, 73, 0.25);
+            --text: #c9d1d9;
+            --text-heading: #f0f6fc;
+            --text-muted: #8b949e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Top Navigation */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            padding: 0.65rem 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            font-weight: 700;
+            font-size: 1.15rem;
+            background: linear-gradient(135deg, #79c0ff 0%, #d2a8ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: 0.8rem;
+            align-items: center;
+        }
+
+        .nav-btn {
+            background: rgba(88, 166, 255, 0.1);
+            color: var(--accent-blue);
+            border: 1px solid rgba(88, 166, 255, 0.3);
+            padding: 0.4rem 0.9rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.84rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .nav-btn:hover {
+            background: rgba(88, 166, 255, 0.2);
+            border-color: var(--accent-blue);
+        }
+
+        /* Split Screen Container */
+        .split-container {
+            display: grid;
+            grid-template-columns: 1fr 1.15fr;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Left Pane: Document Viewer */
+        .left-pane {
+            background: #090d13;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .pane-toolbar {
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            padding: 0.55rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+
+        .zoom-controls {
+            display: flex;
+            gap: 0.4rem;
+            align-items: center;
+        }
+
+        .tool-btn {
+            background: var(--panel-card);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 0.25rem 0.6rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: background 0.15s;
+        }
+
+        .tool-btn:hover {
+            background: var(--border);
+            color: var(--text-heading);
+        }
+
+        .doc-preview-wrap {
+            flex: 1;
+            padding: 1.5rem;
+            overflow: auto;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* High-Definition Invoice Sheet */
+        .invoice-sheet {
+            background: #ffffff;
+            color: #1a1a1a;
+            width: 100%;
+            max-width: 490px;
+            padding: 2.2rem 2rem;
+            border-radius: 6px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+            font-family: Arial, sans-serif;
+            font-size: 11px;
+            position: relative;
+            transform-origin: top center;
+            transition: transform 0.2s ease;
+        }
+
+        /* Highlight BBoxes */
+        .bbox-highlight {
+            position: absolute;
+            border: 2px solid #bc8cff;
+            background: rgba(188, 140, 255, 0.15);
+            border-radius: 3px;
+            pointer-events: none;
+            transition: all 0.2s ease;
+        }
+
+        .bbox-highlight.active {
+            border: 2.5px solid #58a6ff;
+            background: rgba(88, 166, 255, 0.35);
+            box-shadow: 0 0 12px rgba(88, 166, 255, 0.6);
+        }
+
+        .bbox-label {
+            position: absolute;
+            top: -18px;
+            left: -1px;
+            background: #bc8cff;
+            color: #000;
+            font-size: 8.5px;
+            font-weight: 800;
+            padding: 1px 4px;
+            border-radius: 2px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .bbox-highlight.active .bbox-label {
+            background: #58a6ff;
+            color: #fff;
+        }
+
+        /* Right Pane: Form & Details */
+        .right-pane {
+            background: var(--bg);
+            overflow-y: auto;
+            padding: 1.5rem 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .right-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1rem;
+        }
+
+        .right-header h2 {
+            font-size: 1.25rem;
+            color: var(--text-heading);
+            font-weight: 700;
+        }
+
+        .status-pill {
+            padding: 0.4rem 0.9rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.25s ease;
+        }
+
+        .status-reconciled {
+            background: rgba(35, 134, 54, 0.25);
+            color: #3fb950;
+            border: 1px solid rgba(63, 185, 80, 0.4);
+            box-shadow: 0 0 10px rgba(63, 185, 80, 0.15);
+        }
+
+        .status-discrepancy {
+            background: rgba(248, 81, 73, 0.2);
+            color: #f85149;
+            border: 1px solid rgba(248, 81, 73, 0.4);
+            box-shadow: 0 0 10px rgba(248, 81, 73, 0.15);
+        }
+
+        /* Form Grid */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .form-group label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input {
+            background: var(--panel-card);
+            border: 1px solid var(--border);
+            color: var(--text-heading);
+            padding: 0.6rem 0.85rem;
+            border-radius: 6px;
+            font-size: 0.92rem;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group input:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.15);
+        }
+
+        /* Table of Line Items */
+        .items-section h3 {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-heading);
+            margin-bottom: 0.6rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .items-table th {
+            background: var(--panel-card);
+            color: var(--text-muted);
+            padding: 0.65rem 0.8rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            font-weight: 600;
+        }
+
+        .items-table td {
+            padding: 0.6rem 0.8rem;
+            border-bottom: 1px solid rgba(48, 54, 61, 0.5);
+            color: var(--text);
+        }
+
+        .table-input {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-heading);
+            padding: 0.25rem 0.4rem;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            width: 100%;
+            transition: all 0.15s;
+        }
+
+        .table-input:hover {
+            border-color: rgba(88, 166, 255, 0.3);
+            background: var(--panel-card);
+        }
+
+        .table-input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            background: var(--panel-card);
+        }
+
+        /* Totals & Dynamic Calculation Card */
+        .totals-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.2rem;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr) 1.2fr;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .total-box {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .total-box span {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .total-box strong {
+            font-size: 1.15rem;
+            color: var(--text-heading);
+        }
+
+        .btn-validate {
+            background: #238636;
+            color: #fff;
+            border: none;
+            padding: 0.75rem 1.2rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-validate:hover {
+            background: #2ea043;
+        }
+
+        .btn-validate:active {
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Top Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span>⚡</span> EnergyInvoice Checker — Vue Split-Screen
+        </div>
+        <div class="nav-actions">
+            <select id="docSelect" class="tool-btn" style="padding: 0.4rem 0.8rem; background: var(--panel-card);" onchange="onSelectDoc(this.value)">
+                <option value="demo">📄 Exemple : STEG Énergie (Démo)</option>
+            </select>
+            <a href="/dashboard" class="nav-btn">📊 Dashboard KPIs</a>
+            <a href="/ui" class="nav-btn">📄 Vue Standard</a>
+            <a href="/docs" class="nav-btn" target="_blank">📚 Swagger API</a>
+        </div>
+    </nav>
+
+    <!-- Split Screen Container -->
+    <div class="split-container">
+
+        <!-- LEFT PANE: DOCUMENT VIEWER -->
+        <div class="left-pane">
+            <div class="pane-toolbar">
+                <span style="font-weight: 600; color: var(--text-heading);" id="docLabel">📄 Source : <code>facture_0841.pdf</code></span>
+                <div class="zoom-controls">
+                    <button class="tool-btn" onclick="zoomDoc(-0.1)">🔍 −</button>
+                    <span id="zoomLevel" style="font-size: 0.8rem; color: var(--text-muted); min-width: 45px; text-align: center;">100%</span>
+                    <button class="tool-btn" onclick="zoomDoc(0.1)">🔍 +</button>
+                    <button class="tool-btn" onclick="resetZoom()">100%</button>
+                    <span style="color: #3fb950; font-weight: 600; margin-left: 0.5rem;">● 300 DPI</span>
+                </div>
+            </div>
+
+            <div class="doc-preview-wrap">
+                <img id="realDocPreview" alt="Aperçu facture d'énergie" style="display:none; max-width:100%; border-radius:4px; box-shadow:0 20px 50px rgba(0,0,0,0.6); transform-origin:top center; transition:transform 0.2s;" />
+                <div class="invoice-sheet" id="invoiceSheet">
+                    <!-- Highlighting Box overlays -->
+                    <div class="bbox-highlight" id="bbox-seller" style="top: 22px; left: 22px; width: 180px; height: 45px;">
+                        <span class="bbox-label">SELLER / TAX ID</span>
+                    </div>
+                    <div class="bbox-highlight" id="bbox-invnum" style="top: 22px; right: 22px; width: 130px; height: 45px;">
+                        <span class="bbox-label">INV_NUM & DATE</span>
+                    </div>
+                    <div class="bbox-highlight" id="bbox-client" style="top: 85px; left: 22px; width: 220px; height: 35px;">
+                        <span class="bbox-label">CLIENT / BUYER</span>
+                    </div>
+                    <div class="bbox-highlight" id="bbox-table" style="top: 135px; left: 22px; width: 446px; height: 105px;">
+                        <span class="bbox-label">LINE_ITEMS TABLE</span>
+                    </div>
+                    <div class="bbox-highlight" id="bbox-totals" style="bottom: 25px; right: 22px; width: 175px; height: 70px;">
+                        <span class="bbox-label">FINANCIAL TOTALS</span>
+                    </div>
+
+                    <!-- Invoice Header -->
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+                        <div>
+                            <h2 style="font-size: 15px; margin-bottom: 4px; color: #111;" id="invSheetSeller">STEG — Électricité &amp; Gaz</h2>
+                            <p style="color: #666; font-size: 9.5px;" id="invSheetSellerDetails">38 Rue Kamel Ataturk, 1080 Tunis<br>MF : 0000123A/P/M/000</p>
+                        </div>
+                        <div style="text-align: right;">
+                            <h3 style="font-size: 13px; color: #111;">FACTURE ÉNERGIE</h3>
+                            <p style="color: #444; font-size: 9.5px;">
+                                <strong>N° :</strong> <span id="invSheetNum">STEG-2026-0841</span><br>
+                                <strong>Date :</strong> <span id="invSheetDate">2026-09-18</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Client Details -->
+                    <div style="margin-bottom: 20px; background: #f8f9fa; padding: 8px 12px; border-radius: 4px; border-left: 3px solid #0b5ed7;">
+                        <strong style="color: #333;">Facturé à :</strong> <span id="invSheetClient">Entreprise Énergie Plus</span><br>
+                        <span style="color: #666; font-size: 9.5px;">Zone Industrielle, Sfax — Tunisie</span>
+                    </div>
+
+                    <!-- Line Items Table -->
+                    <table style="width: 100%; border-collapse: collapse; margin-bottom: 25px; font-size: 9.5px;">
+                        <thead>
+                            <tr style="border-bottom: 1.5px solid #333; text-align: left;">
+                                <th style="padding: 5px 4px;">Description</th>
+                                <th style="padding: 5px 4px; text-align: center;">Qté</th>
+                                <th style="padding: 5px 4px; text-align: right;">P.U HT</th>
+                                <th style="padding: 5px 4px; text-align: right;">Total HT</th>
+                            </tr>
+                        </thead>
+                        <tbody id="invSheetTableBody">
+                            <tr style="border-bottom: 1px solid #eee;">
+                                <td style="padding: 6px 4px;">Consommation Électricité (kWh)</td>
+                                <td style="padding: 6px 4px; text-align: center;">500</td>
+                                <td style="padding: 6px 4px; text-align: right;">0.20</td>
+                                <td style="padding: 6px 4px; text-align: right; font-weight: bold;">100.00</td>
+                            </tr>
+                            <tr style="border-bottom: 1px solid #eee;">
+                                <td style="padding: 6px 4px;">Abonnement Compteur &amp; Redevance</td>
+                                <td style="padding: 6px 4px; text-align: center;">1</td>
+                                <td style="padding: 6px 4px; text-align: right;">20.00</td>
+                                <td style="padding: 6px 4px; text-align: right; font-weight: bold;">20.00</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- Totals Block -->
+                    <div style="display: flex; justify-content: flex-end;">
+                        <div style="width: 175px; font-size: 10px; line-height: 1.7;">
+                            <div style="display: flex; justify-content: space-between;"><span>Total HT :</span> <strong id="invSheetSubtotal">120.00</strong></div>
+                            <div style="display: flex; justify-content: space-between;"><span>TVA (20%) :</span> <strong id="invSheetTax">24.00</strong></div>
+                            <div style="display: flex; justify-content: space-between; border-top: 1.5px solid #333; margin-top: 5px; padding-top: 5px; font-size: 11.5px;">
+                                <span>Net à Payer :</span> <strong style="color: #0b5ed7;" id="invSheetTotal">144.00</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANE: EDITABLE FORM -->
+        <div class="right-pane">
+            <div class="right-header">
+                <div>
+                    <h2>📝 Formulaire d'Édition &amp; Contrôle d'Anomalies</h2>
+                    <span style="font-size: 0.85rem; color: var(--text-muted);">Moteur : <strong id="metaEngine" style="color: var(--accent-purple);">PP-OCRv4</strong> — Confiance : <strong id="metaConfidence" style="color: #3fb950;">95.0%</strong></span>
+                </div>
+                <div class="status-pill status-reconciled" id="reconciliationPill">
+                    <span id="pillIcon">✅</span> <span id="pillText">RECONCILED (Δ = 0.00)</span>
+                </div>
+            </div>
+
+            <!-- Form Fields -->
+            <div class="form-grid">
+                <div class="form-group" onmouseenter="highlightBBox('bbox-invnum')" onmouseleave="unhighlightBBox('bbox-invnum')">
+                    <label>N° Facture</label>
+                    <input type="text" id="inputNum" value="STEG-2026-0841" oninput="syncToSheet()">
+                </div>
+                <div class="form-group" onmouseenter="highlightBBox('bbox-invnum')" onmouseleave="unhighlightBBox('bbox-invnum')">
+                    <label>Date de Facture</label>
+                    <input type="text" id="inputDate" value="2026-09-18" oninput="syncToSheet()">
+                </div>
+                <div class="form-group" onmouseenter="highlightBBox('bbox-seller')" onmouseleave="unhighlightBBox('bbox-seller')">
+                    <label>Fournisseur (Énergie)</label>
+                    <input type="text" id="inputSeller" value="STEG — Électricité &amp; Gaz" oninput="syncToSheet()">
+                </div>
+                <div class="form-group" onmouseenter="highlightBBox('bbox-seller')" onmouseleave="unhighlightBBox('bbox-seller')">
+                    <label>Statut Validation</label>
+                    <input type="text" id="inputTaxId" value="valide" readonly>
+                </div>
+                <div class="form-group" onmouseenter="highlightBBox('bbox-client')" onmouseleave="unhighlightBBox('bbox-client')">
+                    <label>Client (Destinataire)</label>
+                    <input type="text" id="inputClient" value="Entreprise Énergie Plus" oninput="syncToSheet()">
+                </div>
+                <div class="form-group">
+                    <label>IBAN Bancaire</label>
+                    <input type="text" id="inputIban" value="TN59 1000 6035 1835 9847 8831">
+                </div>
+            </div>
+
+            <!-- Items Table -->
+            <div class="items-section" onmouseenter="highlightBBox('bbox-table')" onmouseleave="unhighlightBBox('bbox-table')">
+                <h3>
+                    <span>📋 Lignes de Consommation / Prestations</span>
+                    <button class="tool-btn" style="color: var(--accent-blue);" onclick="addNewLine()">+ Ajouter une ligne</button>
+                </h3>
+                <table class="items-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 45%;">Description / Article</th>
+                            <th style="width: 12%; text-align: center;">Qté</th>
+                            <th style="width: 20%; text-align: right;">Prix Unitaire HT</th>
+                            <th style="width: 23%; text-align: right;">Total HT</th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsTableBody">
+                        <tr>
+                            <td><input class="table-input" value="Consommation Électricité (kWh)" oninput="recalcTotals()"></td>
+                            <td><input class="table-input qty-input" style="text-align: center;" type="number" step="0.01" value="500" oninput="recalcTotals()"></td>
+                            <td><input class="table-input price-input" style="text-align: right;" type="number" step="0.01" value="0.20" oninput="recalcTotals()"></td>
+                            <td style="text-align: right; font-weight: 600; color: var(--text-heading);" class="line-total">100.00</td>
+                        </tr>
+                        <tr>
+                            <td><input class="table-input" value="Abonnement Compteur &amp; Redevance" oninput="recalcTotals()"></td>
+                            <td><input class="table-input qty-input" style="text-align: center;" type="number" step="0.01" value="1" oninput="recalcTotals()"></td>
+                            <td><input class="table-input price-input" style="text-align: right;" type="number" step="0.01" value="20.00" oninput="recalcTotals()"></td>
+                            <td style="text-align: right; font-weight: 600; color: var(--text-heading);" class="line-total">20.00</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Totals & Validation Card -->
+            <div class="totals-card" onmouseenter="highlightBBox('bbox-totals')" onmouseleave="unhighlightBBox('bbox-totals')">
+                <div class="total-box">
+                    <span>Sous-Total HT</span>
+                    <input type="number" step="0.01" id="inputSubtotal" class="table-input" style="font-size:1.1rem;font-weight:700;color:var(--text-heading);" value="120.00" oninput="checkDiscrepancy()">
+                </div>
+                <div class="total-box">
+                    <span>Montant TVA</span>
+                    <input type="number" step="0.01" id="inputTax" class="table-input" style="font-size:1.1rem;font-weight:700;color:#f0883e;" value="24.00" oninput="checkDiscrepancy()">
+                </div>
+                <div class="total-box">
+                    <span>Montant Total TTC</span>
+                    <input type="number" step="0.01" id="inputTotal" class="table-input" style="font-size:1.1rem;font-weight:700;color:var(--accent-blue);" value="144.00" oninput="checkDiscrepancy()">
+                </div>
+                <button class="btn-validate" onclick="saveAndValidate()">
+                    <span>💾</span> Enregistrer &amp; Valider
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let currentZoom = 1.0;
+        let currentDocId = null;
+        let currentPreviewUrl = null;
+
+        function getAuthHeaders() {
+            const token = localStorage.getItem('ocr_jwt');
+            return token ? { 'Authorization': 'Bearer ' + token } : {};
+        }
+
+        function zoomDoc(delta) {
+            currentZoom = Math.max(0.6, Math.min(1.6, currentZoom + delta));
+            applyZoom();
+        }
+
+        function resetZoom() {
+            currentZoom = 1.0;
+            applyZoom();
+        }
+
+        function applyZoom() {
+            document.getElementById('invoiceSheet').style.transform = `scale(${currentZoom})`;
+            document.getElementById('realDocPreview').style.transform = `scale(${currentZoom})`;
+            document.getElementById('zoomLevel').innerText = `${Math.round(currentZoom * 100)}%`;
+        }
+
+        function highlightBBox(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('active');
+        }
+
+        function unhighlightBBox(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.remove('active');
+        }
+
+        function checkDiscrepancy() {
+            const ht = parseFloat(document.getElementById('inputSubtotal').value) || 0;
+            const tva = parseFloat(document.getElementById('inputTax').value) || 0;
+            const ttc = parseFloat(document.getElementById('inputTotal').value) || 0;
+            const delta = Math.abs((ht + tva) - ttc);
+
+            // Vérifier aussi la cohérence des lignes : qté * P.U. et somme des lignes vs HT
+            const rows = document.querySelectorAll('#itemsTableBody tr');
+            let linesSum = 0;
+            let hasLineCalcError = false;
+            rows.forEach(row => {
+                const qty = parseFloat(row.querySelector('.qty-input')?.value);
+                const price = parseFloat(row.querySelector('.price-input')?.value);
+                const shown = parseFloat(row.querySelector('.line-total')?.innerText);
+                if (!isNaN(qty) && !isNaN(price) && !isNaN(shown)) {
+                    if (Math.abs((qty * price) - shown) > 0.05) {
+                        hasLineCalcError = true;
+                    }
+                    linesSum += shown;
+                }
+            });
+            const linesDelta = rows.length > 0 ? Math.abs(linesSum - ht) : 0;
+
+            document.getElementById('invSheetSubtotal').innerText = ht.toFixed(2);
+            document.getElementById('invSheetTax').innerText = tva.toFixed(2);
+            document.getElementById('invSheetTotal').innerText = ttc.toFixed(2);
+
+            const pill = document.getElementById('reconciliationPill');
+            const pillIcon = document.getElementById('pillIcon');
+            const pillText = document.getElementById('pillText');
+
+            if (delta > 0.05) {
+                pill.className = 'status-pill status-discrepancy';
+                pillIcon.innerText = '🚨';
+                pillText.innerText = `ANOMALIE HT+TVA≠TTC (Δ = ${delta.toFixed(2)})`;
+            } else if (hasLineCalcError) {
+                pill.className = 'status-pill status-discrepancy';
+                pillIcon.innerText = '🚨';
+                pillText.innerText = 'ANOMALIE CALCUL LIGNE';
+            } else if (rows.length > 0 && linesDelta > 0.05) {
+                pill.className = 'status-pill status-discrepancy';
+                pillIcon.innerText = '🚨';
+                pillText.innerText = `ANOMALIE LIGNES≠HT (Δ = ${linesDelta.toFixed(2)})`;
+            } else {
+                pill.className = 'status-pill status-reconciled';
+                pillIcon.innerText = '✅';
+                pillText.innerText = `CONFORME (Δ = ${delta.toFixed(2)})`;
+            }
+        }
+
+        // Live Financial Recalculation Engine from table rows
+        function recalcTotals() {
+            const rows = document.querySelectorAll('#itemsTableBody tr');
+            let sumHT = 0;
+
+            rows.forEach(row => {
+                const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+                const price = parseFloat(row.querySelector('.price-input').value) || 0;
+                const total = qty * price;
+                sumHT += total;
+                row.querySelector('.line-total').innerText = total.toFixed(2);
+            });
+
+            if (rows.length > 0 && sumHT > 0) {
+                document.getElementById('inputSubtotal').value = sumHT.toFixed(2);
+            }
+            checkDiscrepancy();
+        }
+
+        function syncToSheet() {
+            document.getElementById('invSheetNum').innerText = document.getElementById('inputNum').value;
+            document.getElementById('invSheetDate').innerText = document.getElementById('inputDate').value;
+            document.getElementById('invSheetSeller').innerText = document.getElementById('inputSeller').value;
+            document.getElementById('invSheetClient').innerText = document.getElementById('inputClient').value;
+        }
+
+        function addNewLine(desc = 'Nouvelle Ligne Énergie', qty = 1, price = 0, explicitTotal = null) {
+            const tbody = document.getElementById('itemsTableBody');
+            const tr = document.createElement('tr');
+            const lineTotal = explicitTotal != null ? Number(explicitTotal) : (Number(qty) || 0) * (Number(price) || 0);
+            tr.innerHTML = `
+                <td><input class="table-input" oninput="recalcTotals()"></td>
+                <td><input class="table-input qty-input" style="text-align: center;" type="number" step="0.01" oninput="recalcTotals()"></td>
+                <td><input class="table-input price-input" style="text-align: right;" type="number" step="0.01" oninput="recalcTotals()"></td>
+                <td style="text-align: right; font-weight: 600; color: var(--text-heading);" class="line-total">${lineTotal.toFixed(2)}</td>
+            `;
+            tr.querySelectorAll('input')[0].value = desc;
+            tr.querySelectorAll('input')[1].value = qty;
+            tr.querySelectorAll('input')[2].value = price;
+            tbody.appendChild(tr);
+        }
+
+        async function saveAndValidate() {
+            const btn = document.querySelector('.btn-validate');
+            if (!currentDocId) {
+                checkDiscrepancy();
+                btn.innerHTML = '<span>✅</span> Validation Démo effectuée';
+                return;
+            }
+            btn.innerHTML = '<span>⏳</span> Sauvegarde dans PostgreSQL...';
+            btn.style.background = '#1f6feb';
+
+            const lignes = [];
+            document.querySelectorAll('#itemsTableBody tr').forEach(tr => {
+                const inputs = tr.querySelectorAll('input');
+                const qty = parseFloat(inputs[1].value) || 0;
+                const price = parseFloat(inputs[2].value) || 0;
+                lignes.push({
+                    description: inputs[0].value,
+                    quantite: qty,
+                    prix_unitaire: price,
+                    montant_ht: Number((qty * price).toFixed(2))
+                });
+            });
+
+            const payload = {
+                numero_facture: document.getElementById('inputNum').value,
+                date_facture: document.getElementById('inputDate').value,
+                vendeur: document.getElementById('inputSeller').value,
+                client: document.getElementById('inputClient').value,
+                iban: document.getElementById('inputIban').value,
+                sous_total: parseFloat(document.getElementById('inputSubtotal').value),
+                taxe: parseFloat(document.getElementById('inputTax').value),
+                total: parseFloat(document.getElementById('inputTotal').value),
+                lignes
+            };
+
+            try {
+                const res = await fetch(`/documents/${currentDocId}/facture`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const updated = await res.json();
+                document.getElementById('inputTaxId').value = updated.statut_validation;
+                checkDiscrepancy();
+                btn.innerHTML = '<span>✅</span> Sauvegardé dans PostgreSQL !';
+                btn.style.background = '#238636';
+            } catch (e) {
+                btn.innerHTML = '<span>❌</span> Erreur sauvegarde';
+                btn.style.background = '#da3633';
+                alert('Erreur lors de la sauvegarde : ' + e.message);
+            }
+        }
+
+        async function loadRealDocument(docId) {
+            currentDocId = docId;
+            const res = await fetch(`/documents/${docId}/facture`, { headers: getAuthHeaders() });
+            if (!res.ok) return;
+            const f = await res.json();
+
+            document.getElementById('docLabel').innerHTML = `📄 Document #${docId} : <code>${f.numero_facture || 'Facture'}</code>`;
+            document.getElementById('metaEngine').textContent = f.extracteur_utilise || 'PP-OCRv4';
+            document.getElementById('metaConfidence').textContent = `${(Number(f.score_confiance || 0) * 100).toFixed(1)}%`;
+
+            document.getElementById('inputNum').value = f.numero_facture || '';
+            document.getElementById('inputDate').value = f.date_facture || '';
+            document.getElementById('inputSeller').value = f.vendeur || '';
+            document.getElementById('inputTaxId').value = f.statut_validation || '';
+            document.getElementById('inputClient').value = f.client || '';
+            document.getElementById('inputIban').value = f.iban || '';
+
+            document.getElementById('inputSubtotal').value = f.sous_total != null ? Number(f.sous_total).toFixed(2) : '';
+            document.getElementById('inputTax').value = f.taxe != null ? Number(f.taxe).toFixed(2) : '';
+            document.getElementById('inputTotal').value = f.total != null ? Number(f.total).toFixed(2) : '';
+
+            const tbody = document.getElementById('itemsTableBody');
+            tbody.innerHTML = '';
+            if (Array.isArray(f.lignes) && f.lignes.length > 0) {
+                f.lignes.forEach(l => {
+                    const q = l.quantite != null ? l.quantite : 1;
+                    const p = l.prix_unitaire != null ? l.prix_unitaire : (l.montant_ht || 0);
+                    addNewLine(l.description || 'Ligne facture', q, p, l.montant_ht);
+                });
+            }
+
+            // Charger l'image originale réelle du document (avec Authorization si connecté)
+            const imgEl = document.getElementById('realDocPreview');
+            const sheetEl = document.getElementById('invoiceSheet');
+            if (currentPreviewUrl) {
+                URL.revokeObjectURL(currentPreviewUrl);
+                currentPreviewUrl = null;
+            }
+            try {
+                const prevRes = await fetch(`/documents/${docId}/preview`, { headers: getAuthHeaders() });
+                if (!prevRes.ok) throw new Error('HTTP ' + prevRes.status);
+                const blob = await prevRes.blob();
+                currentPreviewUrl = URL.createObjectURL(blob);
+                imgEl.src = currentPreviewUrl;
+                imgEl.style.display = 'block';
+                sheetEl.style.display = 'none';
+            } catch (err) {
+                imgEl.style.display = 'none';
+                sheetEl.style.display = 'block';
+            }
+
+            syncToSheet();
+            checkDiscrepancy();
+        }
+
+        function onSelectDoc(val) {
+            if (val === 'demo') {
+                currentDocId = null;
+                document.getElementById('realDocPreview').style.display = 'none';
+                document.getElementById('invoiceSheet').style.display = 'block';
+                checkDiscrepancy();
+            } else {
+                loadRealDocument(val);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            const params = new URLSearchParams(window.location.search);
+            const targetDocId = params.get('doc_id');
+
+            try {
+                const res = await fetch('/documents/stats', { headers: getAuthHeaders() });
+                if (res.ok) {
+                    const stats = await res.json();
+                    const select = document.getElementById('docSelect');
+                    if (stats.recent && stats.recent.length > 0) {
+                        select.innerHTML = '';
+                        stats.recent.forEach(item => {
+                            const opt = document.createElement('option');
+                            opt.value = item.document_id;
+                            const icon = item.statut_validation === 'valide' ? '✅' : '🚨';
+                            opt.textContent = `${icon} #${item.document_id} : ${item.numero_facture} — ${item.vendeur}`;
+                            select.appendChild(opt);
+                        });
+                        const initialId = targetDocId || stats.recent[0].document_id;
+                        if (targetDocId && !Array.from(select.options).some(o => o.value === String(targetDocId))) {
+                            const extraOpt = document.createElement('option');
+                            extraOpt.value = String(targetDocId);
+                            extraOpt.textContent = `📄 Document #${targetDocId}`;
+                            select.prepend(extraOpt);
+                        }
+                        select.value = String(initialId);
+                        await loadRealDocument(initialId);
+                        return;
+                    }
+                }
+            } catch (e) {
+                // Fallback demo si serveur non joignable
+            }
+            if (targetDocId) {
+                await loadRealDocument(targetDocId);
+            } else {
+                checkDiscrepancy();
+            }
+        });
+    </script>
+</body>
+
+</html>

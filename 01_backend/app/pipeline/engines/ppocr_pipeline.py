@@ -1,0 +1,168 @@
+# File: backend/app/pipeline/engines/ppocr_pipeline.py
+"""
+Pipeline PP-OCR pur :
+  Image → PaddleOCR (Kaggle GPU ou local CPU) → InvoiceExtractor → Validation → ExtractionResult
+
+Ce pipeline utilise des règles regex, dictionnaires et positions géométriques.
+Aucun VLM n'est invoqué. Transparent pour l'utilisateur.
+"""
+import logging
+import os
+import time
+import tempfile
+from pathlib import Path
+
+from app.pipeline.engines.base import ExtractionResult
+from app.pipeline.pdf_converter import resolve_image
+from app.pipeline.ocr.paddle_engine import PaddleOCREngine, is_remote_mode
+from app.pipeline.extraction.invoice_extractor import InvoiceExtractor
+from app.pipeline.validation import FinancialReconciliator
+
+logger = logging.getLogger(__name__)
+
+
+class PPOCRPipeline:
+    """Pipeline complet PP-OCR : OCR → extraction → validation."""
+
+    async def run(self, image_path: str, image_bytes: bytes) -> ExtractionResult:
+        t0 = time.perf_counter()
+
+        # ── 0. Conversion PDF → Image (si nécessaire) ─────────────────────
+        effective_bytes, source_hint = resolve_image(image_path, image_bytes)
+        if source_hint == "pdf":
+            # Écrire l'image PNG convertie dans un fichier temporaire pour l'OCR
+            with tempfile.NamedTemporaryFile(
+                suffix=".png", delete=False, dir=Path(image_path).parent
+            ) as tmp:
+                tmp.write(effective_bytes)
+                effective_path = tmp.name
+            logger.info(
+                f"[PPOCR-PIPELINE] PDF converti -> image temporaire: {effective_path}"
+            )
+        else:
+            effective_path = image_path
+
+        # ── 1. OCR + 2. Extraction ────────────────────────────────────────
+        # Le PNG temporaire (PDF converti) est supprimé dans tous les cas ;
+        # le fichier uploadé d'origine (Document.chemin_fichier) est conservé.
+        try:
+            ocr_engine = PaddleOCREngine()
+            ocr_rows = await ocr_engine.extract_async(effective_path)
+            extractor = InvoiceExtractor()
+            lineage = extractor.extract_from_rows(ocr_rows, effective_path)
+        finally:
+            if source_hint == "pdf":
+                try:
+                    os.remove(effective_path)
+                except OSError as e:
+                    logger.warning(f"[PPOCR-PIPELINE] Suppression tmp impossible: {e}")
+
+        # Déterminer le mode OCR réellement utilisé
+        kaggle_url = os.getenv("KAGGLE_OCR_URL", "").strip()
+        if is_remote_mode() and kaggle_url:
+            ocr_engine_name = "PaddleOCR-Kaggle"
+            endpoint = kaggle_url
+        else:
+            ocr_engine_name = "PaddleOCR-Local"
+            endpoint = "localhost (CPU)"
+
+        logger.info(f"[PPOCR-PIPELINE] OCR terminé: {len(ocr_rows)} rows via {ocr_engine_name}")
+
+        # ── 3. Validation financière & Scoring ────────────────────────────
+        def get_val(field_name: str):
+            f = getattr(lineage, field_name, None)
+            return f.value if f else None
+
+        flat_dict = {
+            "invoice_number": get_val("invoice_number"),
+            "invoice_date": get_val("invoice_date"),
+            "seller": get_val("seller"),
+            "client": get_val("client"),
+            "buyer": get_val("client"),
+            "iban": get_val("iban"),
+            "subtotal": get_val("subtotal"),
+            "tax": get_val("tax"),
+            "vat_rate": get_val("vat_rate"),
+            "total": get_val("total"),
+            "items": [
+                {col: cell.value for col, cell in row.items()}
+                for row in lineage.items
+            ],
+            "table": {
+                "rows": [
+                    {col: cell.value for col, cell in row.items()}
+                    for row in lineage.items
+                ]
+            },
+        }
+        reconciliator = FinancialReconciliator(tolerance=0.05)
+        reconciled = reconciliator.reconcile_invoice(flat_dict)
+
+        # ── Tracing des scores (Exigence Problem 3) ───────────────────────
+        from app.pipeline.validation.weighted_scorer import WeightedScorer
+        scorer = WeightedScorer(tolerance=0.05)
+        w_res = scorer.compute(flat_dict)
+
+        raw_score = w_res.global_score
+        weighted_score = w_res.global_score_pct
+        api_score = round(raw_score, 4)
+        displayed_score = f"{weighted_score:.1f}%"
+
+        logger.info(
+            f"[SCORER-TRACE] raw_score={raw_score:.4f}, "
+            f"weighted_score={weighted_score:.2f}%, "
+            f"api_score={api_score}, "
+            f"displayed_score='{displayed_score}'"
+        )
+
+        field_confidences = {
+            "invoice_number": lineage.invoice_number.confidence if lineage.invoice_number.value else 0.0,
+            "seller": lineage.seller.confidence if lineage.seller.value else 0.0,
+            "buyer": lineage.client.confidence if lineage.client.value else 0.0,
+            "items": w_res.items_precision,
+            "summary": 0.95 if (get_val("subtotal") and get_val("total")) else 0.0,
+            "iban": lineage.iban.confidence if lineage.iban.value else 0.0,
+        }
+
+        fin_report = reconciled.get("strict_export", {}).get("totals", {})
+        if not fin_report:
+            fin_report = {
+                "subtotal_from_items": flat_dict.get("subtotal"),
+                "subtotal_from_summary": flat_dict.get("subtotal"),
+                "difference": 0.0,
+                "valid": True,
+            }
+
+        elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
+
+        logger.info(
+            f"[PPOCR-PIPELINE] Terminé en {elapsed_ms}ms | "
+            f"engine={ocr_engine_name} | confidence={api_score}"
+        )
+
+        return ExtractionResult(
+            engine_used="ppocr",
+            engine_used_label="PP-OCRv4 (PaddleOCR)",
+            ocr_engine=ocr_engine_name,
+            vlm_engine=None,
+            endpoint_called=endpoint,
+            duration_ms=elapsed_ms,
+            invoice_number=get_val("invoice_number"),
+            invoice_date=get_val("invoice_date"),
+            seller=get_val("seller"),
+            client=get_val("client"),
+            iban=get_val("iban"),
+            subtotal=get_val("subtotal"),
+            tax=get_val("tax"),
+            vat_rate=get_val("vat_rate"),
+            total=get_val("total"),
+            items=lineage.items,
+            confidence=api_score,
+            validation_status="valide" if (api_score >= 0.90 and reconciled.get("financial_validation") != "FAILED") else "a_verifier",
+            validation_summary=reconciled.get("validation_summary"),
+            warnings=reconciled.get("validation_warnings", []),
+            financial_report=fin_report,
+            field_confidences=field_confidences,
+            lineage=lineage,
+            raw_json=flat_dict,
+        )

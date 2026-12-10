@@ -1,0 +1,438 @@
+{
+  "projet": "P33 EnergyInvoice Checker",
+  "nb_factures": 16,
+  "nb_factures_verite_terrain": 16,
+  "factures_non_evaluees": [],
+  "macro_f1_extraction": 1.0,
+  "macro_f1_baseline": 0.4445,
+  "alert_precision": 1.0,
+  "alert_recall": 1.0,
+  "alert_f1": 1.0,
+  "alert_counts": {
+    "TP": 4,
+    "FP": 0,
+    "FN": 0,
+    "TN": 12
+  },
+  "per_field_model": {
+    "montant_ht": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "montant_tva": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "montant_ttc": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "per_field_baseline": {
+    "montant_ht": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667
+    },
+    "montant_tva": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "montant_ttc": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667
+    }
+  },
+  "error_analysis": [],
+  "details": [
+    {
+      "file": "fac_001_steg_vec.pdf",
+      "fields": {
+        "montant_ht": {
+          "gt": 120.0,
+          "extracted": 120.0,
+          "baseline": 120.0,
+          "match": true
+        },
+        "montant_tva": {
+          "gt": 22.8,
+          "extracted": 22.8,
+          "baseline": null,
+          "match": true
+        },
+        "montant_ttc": {
+          "gt": 142.8,
+          "extracted": 142.8,
+          "baseline": 142.8,
+          "match": true
+        }
+      },
+      "alert_status": "Pas d'alerte (TN)"
+    },
+    {
+      "file": "fac_002_edf_vec.pdf",
+      "fields": {
+        "montant_ht": {
+          "gt": 300.0,
+          "extracted": 300.0,
+          "baseline": 300.0,
+          "match": true
+        },
+        "montant_tva": {
+          "gt": 60.0,
+          "extracted": 60.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_ttc": {
+          "gt": 360.0,
+          "extracted": 360.0,
+          "baseline": 360.0,
+          "match": true
+        }
+      },
+      "alert_status": "Pas d'alerte (TN)"
+    },
+    {
+      "file": "fac_003_engie_vec.pdf",
+      "fields": {
+        "montant_ht": {
+          "gt": 400.0,
+          "extracted": 400.0,
+          "baseline": 400.0,
+          "match": true
+        },
+        "montant_tva": {
+          "gt": 80.0,
+          "extracted": 80.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_ttc": {
+          "gt": 480.0,
+          "extracted": 480.0,
+          "baseline": 480.0,
+          "match": true
+        }
+      },
+      "alert_status": "Pas d'alerte (TN)"
+    },
+    {
+      "file": "fac_004_edf_anomalie_ttc.pdf",
+      "fields": {
+        "montant_ht": {
+          "gt": 120.0,
+          "extracted": 120.0,
+          "baseline": 120.0,
+          "match": true
+        },
+        "montant_tva": {
+          "gt": 24.0,
+          "extracted": 24.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_ttc": {
+          "gt": 150.0,
+          "extracted": 150.0,
+          "baseline": 150.0,
+          "match": true
+        }
+      },
+      "alert_status": "Alerte correcte (TP)"
+    },
+    {
+      "file": "fac_005_totalenergies_vec.pdf",
+      "fields": {
+        "montant_ht": {
+          "gt": 250.0,
+          "extracted": 250.0,
+          "baseline": 250.0,
+          "match": true
+        },
+        "montant_tva": {
+          "gt": 50.0,
+          "extracted": 50.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_ttc": {
+          "gt": 300.0,
+          "extracted": 300.0,
+          "baseline": 300.0,
+          "match": true
+        }
+      },
+      "alert_status": "Pas d'alerte (TN)"
+    },
+    {
+      "file": "fac_006_sonelgaz_vec.pdf",
+      "fields": {
+        "montant_ht": {
+          "gt": 10000.0,
+          "extracted": 10000.0,
+          "baseline": 10000.0,
+          "match": true
+        },
+        "montant_tva": {
+          "gt": 1900.0,
+          "extracted": 1900.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_ttc": {
+          "gt": 11900.0,
+          "extracted": 11900.0,
+          "baseline": 11900.0,
+          "match": true
+        }
+      },
+      "alert_status": "Pas d'alerte (TN)"
+    },
+    {
+      "file": "fac_007_suez_vec.pdf",
+      "fields": {
+        "montant_ht": {
+          "gt": 350.0,
+          "extracted": 350.0,
+          "baseline": 350.0,
+          "match": true
+        },
+        "montant_tva": {
+          "gt": 35.0,
+          "extracted": 35.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_ttc": {
+          "gt": 385.0,
+          "extracted": 385.0,
+          "baseline": 385.0,
+          "match": true
+        }
+      },
+      "alert_status": "Pas d'alerte (TN)"
+    },
+    {
+      "file": "fac_008_engie_anomalie_ht.pdf",
+      "fields": {
+        "montant_ht": {
+          "gt": 265.0,
+          "extracted": 265.0,
+          "baseline": 265.0,
+          "match": true
+        },
+        "montant_tva": {
+          "gt": 53.0,
+          "extracted": 53.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_ttc": {
+          "gt": 318.0,
+          "extracted": 318.0,
+          "baseline": 318.0,
+          "match": true
+        }
+      },
+      "alert_status": "Alerte correcte (TP)"
+    },
+    {
+      "file": "fac_009_steg_scan.pdf",
+      "fields": {
+        "montant_ht": {
+          "gt": 280.0,
+          "extracted": 280.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_tva": {
+          "gt": 53.2,
+          "extracted": 53.2,
+          "baseline": null,
+          "match": true
+        },
+        "montant_ttc": {
+          "gt": 333.2,
+          "extracted": 333.2,
+          "baseline": null,
+          "match": true
+        }
+      },
+      "alert_status": "Pas d'alerte (TN)"
+    },
+    {
+      "file": "fac_010_edf_scan.pdf",
+      "fields": {
+        "montant_ht": {
+          "gt": 135.0,
+          "extracted": 135.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_tva": {
+          "gt": 27.0,
+          "extracted": 27.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_ttc": {
+          "gt": 162.0,
+          "extracted": 162.0,
+          "baseline": null,
+          "match": true
+        }
+      },
+      "alert_status": "Pas d'alerte (TN)"
+    },
+    {
+      "file": "fac_011_steg_anomalie_ttc.pdf",
+      "fields": {
+        "montant_ht": {
+          "gt": 250.0,
+          "extracted": 250.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_tva": {
+          "gt": 47.5,
+          "extracted": 47.5,
+          "baseline": null,
+          "match": true
+        },
+        "montant_ttc": {
+          "gt": 315.0,
+          "extracted": 315.0,
+          "baseline": null,
+          "match": true
+        }
+      },
+      "alert_status": "Alerte correcte (TP)"
+    },
+    {
+      "file": "fac_012_engie_scan.pdf",
+      "fields": {
+        "montant_ht": {
+          "gt": 250.0,
+          "extracted": 250.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_tva": {
+          "gt": 50.0,
+          "extracted": 50.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_ttc": {
+          "gt": 300.0,
+          "extracted": 300.0,
+          "baseline": null,
+          "match": true
+        }
+      },
+      "alert_status": "Pas d'alerte (TN)"
+    },
+    {
+      "file": "fac_013_totalenergies_scan.pdf",
+      "fields": {
+        "montant_ht": {
+          "gt": 350.0,
+          "extracted": 350.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_tva": {
+          "gt": 70.0,
+          "extracted": 70.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_ttc": {
+          "gt": 420.0,
+          "extracted": 420.0,
+          "baseline": null,
+          "match": true
+        }
+      },
+      "alert_status": "Pas d'alerte (TN)"
+    },
+    {
+      "file": "fac_014_sonede_scan.pdf",
+      "fields": {
+        "montant_ht": {
+          "gt": 180.0,
+          "extracted": 180.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_tva": {
+          "gt": 34.2,
+          "extracted": 34.2,
+          "baseline": null,
+          "match": true
+        },
+        "montant_ttc": {
+          "gt": 214.2,
+          "extracted": 214.2,
+          "baseline": null,
+          "match": true
+        }
+      },
+      "alert_status": "Pas d'alerte (TN)"
+    },
+    {
+      "file": "fac_015_iberdrola_scan.pdf",
+      "fields": {
+        "montant_ht": {
+          "gt": 160.0,
+          "extracted": 160.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_tva": {
+          "gt": 32.0,
+          "extracted": 32.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_ttc": {
+          "gt": 192.0,
+          "extracted": 192.0,
+          "baseline": null,
+          "match": true
+        }
+      },
+      "alert_status": "Pas d'alerte (TN)"
+    },
+    {
+      "file": "fac_016_suez_anomalie_ligne.pdf",
+      "fields": {
+        "montant_ht": {
+          "gt": 135.0,
+          "extracted": 135.0,
+          "baseline": null,
+          "match": true
+        },
+        "montant_tva": {
+          "gt": 13.5,
+          "extracted": 13.5,
+          "baseline": null,
+          "match": true
+        },
+        "montant_ttc": {
+          "gt": 148.5,
+          "extracted": 148.5,
+          "baseline": null,
+          "match": true
+        }
+      },
+      "alert_status": "Alerte correcte (TP)"
+    }
+  ]
+}

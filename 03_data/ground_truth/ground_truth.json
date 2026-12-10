@@ -1,0 +1,181 @@
+{
+  "_description": "Ground Truth factures energie P33 EnergyInvoice Checker (16 factures : 8 vectorielles + 8 scannees, 4 anomalies)",
+  "factures": [
+    {
+      "file": "fac_001_steg_vec.pdf",
+      "fournisseur": "STEG",
+      "date_facture": "2026-09-05",
+      "montant_ht": 120.0,
+      "taux_tva": 19.0,
+      "montant_tva": 22.8,
+      "montant_ttc": 142.8,
+      "is_coherent": true,
+      "note": "Facture STEG vectorielle conforme"
+    },
+    {
+      "file": "fac_002_edf_vec.pdf",
+      "fournisseur": "EDF",
+      "date_facture": "2026-09-12",
+      "montant_ht": 300.0,
+      "taux_tva": 20.0,
+      "montant_tva": 60.0,
+      "montant_ttc": 360.0,
+      "is_coherent": true,
+      "note": "Facture EDF vectorielle conforme"
+    },
+    {
+      "file": "fac_003_engie_vec.pdf",
+      "fournisseur": "ENGIE",
+      "date_facture": "2026-09-18",
+      "montant_ht": 400.0,
+      "taux_tva": 20.0,
+      "montant_tva": 80.0,
+      "montant_ttc": 480.0,
+      "is_coherent": true,
+      "note": "Facture ENGIE gaz conforme"
+    },
+    {
+      "file": "fac_004_edf_anomalie_ttc.pdf",
+      "fournisseur": "EDF",
+      "date_facture": "2026-09-22",
+      "montant_ht": 120.0,
+      "taux_tva": 20.0,
+      "montant_tva": 24.0,
+      "montant_ttc": 150.0,
+      "is_coherent": false,
+      "note": "ANOMALIE TTC : 120 + 24 = 144.00 mais TTC declare = 150.00"
+    },
+    {
+      "file": "fac_005_totalenergies_vec.pdf",
+      "fournisseur": "TotalEnergies",
+      "date_facture": "2026-09-25",
+      "montant_ht": 250.0,
+      "taux_tva": 20.0,
+      "montant_tva": 50.0,
+      "montant_ttc": 300.0,
+      "is_coherent": true,
+      "note": "Facture TotalEnergies conforme"
+    },
+    {
+      "file": "fac_006_sonelgaz_vec.pdf",
+      "fournisseur": "Sonelgaz",
+      "date_facture": "2026-10-02",
+      "montant_ht": 10000.0,
+      "taux_tva": 19.0,
+      "montant_tva": 1900.0,
+      "montant_ttc": 11900.0,
+      "is_coherent": true,
+      "note": "Facture Sonelgaz conforme"
+    },
+    {
+      "file": "fac_007_suez_vec.pdf",
+      "fournisseur": "SUEZ Eau",
+      "date_facture": "2026-10-05",
+      "montant_ht": 350.0,
+      "taux_tva": 10.0,
+      "montant_tva": 35.0,
+      "montant_ttc": 385.0,
+      "is_coherent": true,
+      "note": "Facture eau SUEZ conforme"
+    },
+    {
+      "file": "fac_008_engie_anomalie_ht.pdf",
+      "fournisseur": "ENGIE",
+      "date_facture": "2026-10-08",
+      "montant_ht": 265.0,
+      "taux_tva": 20.0,
+      "montant_tva": 53.0,
+      "montant_ttc": 318.0,
+      "is_coherent": false,
+      "note": "ANOMALIE SOUS-TOTAL : somme des lignes = 240.00 mais HT declare = 265.00"
+    },
+    {
+      "file": "fac_009_steg_scan.pdf",
+      "fournisseur": "STEG",
+      "date_facture": "2026-10-10",
+      "montant_ht": 280.0,
+      "taux_tva": 19.0,
+      "montant_tva": 53.2,
+      "montant_ttc": 333.2,
+      "is_coherent": true,
+      "note": "Facture STEG scannee conforme"
+    },
+    {
+      "file": "fac_010_edf_scan.pdf",
+      "fournisseur": "EDF",
+      "date_facture": "2026-10-12",
+      "montant_ht": 135.0,
+      "taux_tva": 20.0,
+      "montant_tva": 27.0,
+      "montant_ttc": 162.0,
+      "is_coherent": true,
+      "note": "Facture EDF scannee conforme"
+    },
+    {
+      "file": "fac_011_steg_anomalie_ttc.pdf",
+      "fournisseur": "STEG",
+      "date_facture": "2026-10-14",
+      "montant_ht": 250.0,
+      "taux_tva": 19.0,
+      "montant_tva": 47.5,
+      "montant_ttc": 315.0,
+      "is_coherent": false,
+      "note": "ANOMALIE TTC scan : 250 + 47.50 = 297.50 mais TTC declare = 315.00"
+    },
+    {
+      "file": "fac_012_engie_scan.pdf",
+      "fournisseur": "ENGIE",
+      "date_facture": "2026-10-16",
+      "montant_ht": 250.0,
+      "taux_tva": 20.0,
+      "montant_tva": 50.0,
+      "montant_ttc": 300.0,
+      "is_coherent": true,
+      "note": "Facture ENGIE scannee conforme"
+    },
+    {
+      "file": "fac_013_totalenergies_scan.pdf",
+      "fournisseur": "TotalEnergies",
+      "date_facture": "2026-10-18",
+      "montant_ht": 350.0,
+      "taux_tva": 20.0,
+      "montant_tva": 70.0,
+      "montant_ttc": 420.0,
+      "is_coherent": true,
+      "note": "Facture TotalEnergies bi-energie scannee conforme"
+    },
+    {
+      "file": "fac_014_sonede_scan.pdf",
+      "fournisseur": "SONEDE",
+      "date_facture": "2026-10-20",
+      "montant_ht": 180.0,
+      "taux_tva": 19.0,
+      "montant_tva": 34.2,
+      "montant_ttc": 214.2,
+      "is_coherent": true,
+      "note": "Facture SONEDE eau scannee conforme"
+    },
+    {
+      "file": "fac_015_iberdrola_scan.pdf",
+      "fournisseur": "Iberdrola",
+      "date_facture": "2026-10-22",
+      "montant_ht": 160.0,
+      "taux_tva": 20.0,
+      "montant_tva": 32.0,
+      "montant_ttc": 192.0,
+      "is_coherent": true,
+      "note": "Facture Iberdrola scannee conforme"
+    },
+    {
+      "file": "fac_016_suez_anomalie_ligne.pdf",
+      "fournisseur": "SUEZ Eau",
+      "date_facture": "2026-10-25",
+      "montant_ht": 135.0,
+      "taux_tva": 10.0,
+      "montant_tva": 13.5,
+      "montant_ttc": 148.5,
+      "is_coherent": false,
+      "note": "ANOMALIE LIGNE : 45 * 2.00 = 90.00 mais ligne facturee 110.00"
+    }
+  ]
+}
