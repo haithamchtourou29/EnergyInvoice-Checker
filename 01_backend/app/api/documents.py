@@ -13,7 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.auth import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
-from app.pipeline.validation.steg_rules import failed_as_warnings
+from app.pipeline.validation.steg_rules import check_steg_controls, failed_as_warnings
+from app.pipeline.extraction import steg_layout
 from app.models.document import Document
 from app.models.extraction import Facture, LigneFacture
 from app.models.user import Utilisateur
@@ -273,6 +274,32 @@ class FactureUpdateRequest(BaseModel):
     taxe: Optional[float] = None
     total: Optional[float] = None
     lignes: Optional[List[FactureLineUpdate]] = None
+    donnees_steg: Optional[dict] = None  # formulaire STEG complet (facture STEG uniquement)
+
+
+class StegControlesRequest(BaseModel):
+    donnees_steg: dict
+
+
+def _steg_merge(d: dict) -> dict:
+    """Complète un formulaire STEG partiel avec la structure canonique (clés manquantes → None)."""
+    base = steg_layout.empty_steg()
+
+    def merge(b, x):
+        if isinstance(b, dict) and isinstance(x, dict):
+            return {k: merge(b.get(k), x.get(k)) if k in x else b.get(k) for k in set(b) | set(x)}
+        return x
+    return merge(base, d or {})
+
+
+def _steg_evaluate(d: dict):
+    """Contrôles de rubrique + contrôles champ par champ → (controles, controles_champs, avertissements)."""
+    controles = check_steg_controls(steg_layout.to_details(d))
+    champs = steg_layout.form_controls(d)
+    codes = {c["code"] for c in controles}
+    extra = [dict(c, code="STEG_CHAMP_" + c["champ"].upper().replace(".", "_"))
+             for c in champs if not c["ok"] and not steg_layout.redundant_control(c, codes)]
+    return controles + extra, champs, failed_as_warnings(controles + extra)
 
 
 def _require_user(current_user: Optional[Utilisateur]) -> Utilisateur:
@@ -314,6 +341,20 @@ def _attach_facture_meta(facture: Facture) -> Facture:
         "field_confidences": meta.get("field_confidences"),
     })
     return facture
+
+
+@router.get("/steg/config", tags=["Documents & Extraction"])
+async def steg_config():
+    """Libellés configurables du formulaire STEG (section photovoltaïque : app/config/steg_pv.json)."""
+    return {"pv": steg_layout.pv_config(), "vide": steg_layout.empty_steg(), "ligne_vide": steg_layout.empty_line()}
+
+
+@router.post("/steg/controles", tags=["Documents & Extraction"])
+async def steg_controles(payload: StegControlesRequest):
+    """Contrôles de la facture STEG pour le formulaire Split-Screen (badges rouges en direct)."""
+    d = _steg_merge(payload.donnees_steg)
+    controles, champs, warnings = _steg_evaluate(d)
+    return {"controles": controles, "controles_champs": champs, "anomalies": len(warnings)}
 
 
 @router.get("/stats", tags=["Dashboard"])
@@ -434,6 +475,24 @@ async def update_facture(
         if val is not None:
             setattr(facture, field, val)
 
+    steg_d = _steg_merge(payload.donnees_steg) if payload.donnees_steg is not None else None
+    if steg_d is not None:
+        # Le formulaire STEG est la source : en-tête, totaux et lignes en découlent
+        e, m = steg_d["entete"], steg_d["montants"]
+        facture.numero_facture = "".join(ch for ch in str(e.get("reference") or "") if ch.isdigit()) or facture.numero_facture
+        if e.get("client_nom"):
+            facture.client = e["client_nom"]
+        for attr, val in (("sous_total", steg_d.get("total_conso_services")), ("taxe", steg_d["taxes"].get("total")),
+                          ("total", m.get("montant_total"))):
+            if val not in (None, ""):
+                setattr(facture, attr, float(val))
+        if e.get("periode_au"):
+            y, mo, j = str(e["periode_au"])[:10].split("-")
+            facture.date_facture = f"{j}/{mo}/{y}"
+        payload.lignes = [FactureLineUpdate(description=it["description"], quantite=it["qty"],
+                                            prix_unitaire=it["unit_price"], montant_ht=it["amount"])
+                          for it in steg_layout.steg_items(steg_d)]
+
     if payload.lignes is not None:
         facture.lignes.clear()
         for idx, item in enumerate(payload.lignes, start=1):
@@ -451,6 +510,7 @@ async def update_facture(
 
     # Recalculer la cohérence financière (lignes + HT + TVA = TTC)
     warnings = []
+    steg_summary = None
     for idx, line in enumerate(facture.lignes):
         if line.quantite is not None and line.prix_unitaire is not None and line.montant_ht is not None:
             expected_line = round(float(line.quantite) * float(line.prix_unitaire), 3)
@@ -494,15 +554,29 @@ async def update_facture(
 
     # Facture STEG : les rubriques (6) à (19) ne sont pas éditables ici ; une anomalie
     # détectée à l'extraction (ex. montant à payer faux) reste donc signalée.
-    steg = ((facture.document_consensus or {}).get("financial_report") or {}).get("steg")
-    if steg:
+    consensus = dict(facture.document_consensus or {})
+    fin = dict(consensus.get("financial_report") or {})
+    steg = fin.get("steg")
+    if steg_d is not None:
+        # Facture STEG : les contrôles de rubrique remplacent les 3 contrôles génériques (mêmes règles)
+        controles, champs, steg_warn = _steg_evaluate(steg_d)
+        warnings = [w for w in warnings if w["code"] == "INVALID_LINE_TOTAL"] + steg_warn
+        fin["steg"] = {**(steg or {}), "controles": controles, "controles_champs": champs, "donnees": steg_d,
+                       "montants": {**((steg or {}).get("montants") or {}), **steg_layout.to_details(steg_d)}}
+        consensus["financial_report"] = fin
+        facture.document_consensus = consensus  # nouvel objet → SQLAlchemy détecte la modification JSONB
+        n_ok = sum(1 for c in controles if c["ok"])
+        n_ver = sum(1 for c in controles if c["ok"] is not None)
+        steg_summary = f"Contrôles STEG : {n_ok}/{n_ver} conformes"
+    elif steg:
         warnings += failed_as_warnings(steg.get("controles") or [])
 
     if not warnings:
         facture.statut_validation = "valide"
         facture.avertissements = []
         delta_msg = f" (Δ = {delta:.2f})" if delta is not None else ""
-        facture.resume_validation = f"Validation manuelle Split-Screen : Cohérence confirmée{delta_msg}."
+        facture.resume_validation = (f"Validation manuelle Split-Screen : {steg_summary}." if steg_summary
+                                     else f"Validation manuelle Split-Screen : Cohérence confirmée{delta_msg}.")
     else:
         facture.statut_validation = "a_verifier"
         facture.avertissements = warnings

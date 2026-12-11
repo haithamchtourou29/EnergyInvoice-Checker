@@ -4,6 +4,7 @@ let currentZoom = 1.0;
 let currentDocId = null;
 let currentSteg = null;   // contrôles STEG de la facture affichée (financial_report.steg)
 let currentPreviewUrl = null;
+let stegMode = false;     // true : facture STEG affichée avec le formulaire complet
 
 function getAuthHeaders() {
     const token = localStorage.getItem('ocr_jwt');
@@ -37,6 +38,7 @@ function unhighlightBBox(id) {
 }
 
 function checkDiscrepancy() {
+    if (stegMode) { stegUpdatePill((currentSteg || {}).controles); return; }
     const ht = parseFloat(document.getElementById('inputSubtotal').value) || 0;
     const tva = parseFloat(document.getElementById('inputTax').value) || 0;
     const ttc = parseFloat(document.getElementById('inputTotal').value) || 0;
@@ -139,6 +141,7 @@ async function saveAndValidate() {
         btn.innerHTML = '<span>✅</span> Validation Démo effectuée';
         return;
     }
+    if (stegMode) return saveSteg();
     btn.innerHTML = '<span>⏳</span> Sauvegarde dans PostgreSQL...';
     btn.style.background = '#1f6feb';
 
@@ -186,6 +189,38 @@ async function saveAndValidate() {
     }
 }
 
+function setStegMode(on) {
+    stegMode = on;
+    document.getElementById('stegForm').style.display = on ? 'flex' : 'none';
+    document.getElementById('stegSummary').style.display = on ? 'grid' : 'none';
+    document.getElementById('genericForm').style.display = on ? 'none' : 'block';
+}
+
+async function saveSteg() {
+    const btn = document.querySelector('#stegSummary .btn-validate');
+    btn.innerHTML = '<span>⏳</span> Sauvegarde dans PostgreSQL...';
+    btn.style.background = '#1f6feb';
+    try {
+        const res = await fetch(`/documents/${currentDocId}/facture`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+            body: JSON.stringify({ donnees_steg: stegData })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const updated = await res.json();
+        currentSteg = (updated.financial_report || {}).steg || currentSteg;
+        renderStegControls('stegControls', currentSteg);
+        stegApplyControls((currentSteg || {}).controles_champs || []);
+        stegUpdatePill((currentSteg || {}).controles);
+        btn.innerHTML = `<span>✅</span> Sauvegardé — ${updated.statut_validation}`;
+        btn.style.background = updated.statut_validation === 'valide' ? '#238636' : '#9e6a03';
+    } catch (e) {
+        btn.innerHTML = '<span>❌</span> Erreur sauvegarde';
+        btn.style.background = '#da3633';
+        alert('Erreur lors de la sauvegarde : ' + e.message);
+    }
+}
+
 async function loadRealDocument(docId) {
     currentDocId = docId;
     const res = await fetch(`/documents/${docId}/facture`, { headers: getAuthHeaders() });
@@ -208,6 +243,12 @@ async function loadRealDocument(docId) {
     document.getElementById('inputTotal').value = f.total != null ? stegFmt(Number(f.total)) : '';
     currentSteg = (f.financial_report || {}).steg || null;
     renderStegControls('stegControls', currentSteg);
+    setStegMode(!!(currentSteg && currentSteg.donnees));
+    if (stegMode) {
+        document.querySelector('#stegSummary .btn-validate').innerHTML = '<span>💾</span> Enregistrer &amp; Valider';
+        document.querySelector('#stegSummary .btn-validate').style.background = '';
+        renderStegForm(currentSteg.donnees, currentSteg.controles_champs || []);
+    }
 
     const tbody = document.getElementById('itemsTableBody');
     tbody.innerHTML = '';
@@ -246,6 +287,7 @@ async function loadRealDocument(docId) {
 function onSelectDoc(val) {
     if (val === 'demo') {
         currentDocId = null;
+        setStegMode(false);
         document.getElementById('realDocPreview').style.display = 'none';
         document.getElementById('invoiceSheet').style.display = 'block';
         checkDiscrepancy();
@@ -255,6 +297,7 @@ function onSelectDoc(val) {
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
+    await stegLoadConfig();
     const params = new URLSearchParams(window.location.search);
     const targetDocId = params.get('doc_id');
 

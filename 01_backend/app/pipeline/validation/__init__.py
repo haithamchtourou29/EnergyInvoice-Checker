@@ -4,6 +4,24 @@ from typing import Any, Dict, List, Tuple, Optional
 from dataclasses import dataclass, asdict
 
 # =================================================================
+# CORRESPONDANCE EN-TÊTE DE COLONNE / MOT-CLÉ
+# =================================================================
+
+def header_matches(header: str, keyword: str) -> bool:
+    """Vrai si l'en-tête de colonne contient le mot-clé.
+
+    Un mot-clé court (≤ 3 lettres : « pu », « qte », « tva »…) doit être un mot entier :
+    « pu » reconnaît « P.U.(3) » ou « PU HT » mais pas « Puissance / Débit »,
+    qui est une colonne différente sur les factures STEG.
+    """
+    h = str(header).lower()
+    kw = keyword.lower()
+    if len(re.sub(r"[^\w]", "", kw)) > 3:
+        return kw in h
+    return re.search(rf"(?<![a-zà-ÿ]){re.escape(kw)}(?![a-zà-ÿ])", h) is not None
+
+
+# =================================================================
 # STRUCTURES DE DONNEES
 # =================================================================
 
@@ -45,7 +63,7 @@ class FinancialReconciliator:
         "net worth", "gross worth", "net amount", "montant ht", "total ht",
         "amount", "total", "montant", "worth", "المبلغ", "المجموع", "الاجمالي"
     ]
-    VAT_RATE_KEYWORDS = ["vat", "tva", "tax"]
+    VAT_RATE_KEYWORDS = ["vat", "tva", "tax", "taxe"]
     TAX_AMOUNT_KEYWORDS = ["tax amount", "montant tva", "montant taxe", "taxe", "الضريبة"]
     DESC_KEYWORDS = ["desc", "design", "article", "produit", "الوصف", "البيان", "التعيين"]
     DISCOUNT_KEYWORDS = ["discount", "remise", "rebate", "sls", "خصم", "تخفيض"]
@@ -63,7 +81,7 @@ class FinancialReconciliator:
     def _find_key(self, row: Dict[str, Any], keywords: List[str]) -> str | None:
         for kw in keywords:
             for k in row:
-                if kw in k.lower():
+                if header_matches(k, kw):
                     return k
         return None
 

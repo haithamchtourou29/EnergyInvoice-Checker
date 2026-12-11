@@ -15,6 +15,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models.document import Document
 from app.models.extraction import Facture, LigneFacture
+from app.pipeline.validation import header_matches
 from app.pipeline.engines.engine_router import EngineRouter
 from app.pipeline.engines.base import ExtractionResult
 
@@ -156,7 +157,7 @@ async def process_document(
                     for key, cell in r.items():
                         clean_key = str(key).lower().replace("é", "e").replace("è", "e").replace("à", "a")
                         clean_kw = kw.lower().replace("é", "e").replace("è", "e").replace("à", "a")
-                        if clean_kw in clean_key:
+                        if header_matches(clean_key, clean_kw):  # « pu » ≠ « puissance »
                             return cell.value if hasattr(cell, 'value') else cell
                 return None
 

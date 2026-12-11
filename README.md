@@ -229,12 +229,30 @@ d'une seconde. Tout autre document suit le pipeline PP-OCR.
 Les trois contrôles financiers s'appliquent à l'identique. Exemple réel :
 882 × 0,341 = 300,762 ; 300,762 + 9,800 + 314,510 = 625,072 (HT) ; 625,072 + 54,909 = 679,981 (TTC).
 
+**Formulaire STEG complet (`/split-screen`).** Pour une facture STEG, le formulaire générique
+est remplacé par tous les champs de la facture, libellés en français et en arabe :
+en-tête (district, référence, n° dépannage, type, période), tableau Consommation & Services
+avec ses colonnes exactes (Puissance / Débit, Nbre de mois, index, Quantité (1), Moyenne (2),
+P.U. (3), Montant HT (4), TVA %) et lignes dynamiques, section photovoltaïque (PROSOL Elec),
+gaz, services, taxes (6)–(15), montants (16)–(19), bulletin CCP. Chaque contrôle en échec
+place un badge rouge à côté du champ concerné.
+
+- **Images (photo, scan)** : le même gabarit est appliqué aux positions des mots renvoyées
+  par PaddleOCR (`steg_layout.py`) ; les colonnes sont repérées par leurs en-têtes.
+- **Contrôles** (`steg_layout.form_controls`, `steg_rules.py`, tolérance 0,01) : quantité =
+  nouveau − ancien (somme des tranches), moyenne = qté / mois, HT = qté × P.U., (11) à (16),
+  (19) = partie entière de (16) + (17) + (18), montant CCP = (19), référence CCP, dates,
+  bilan photovoltaïque, échéancier des services.
+- **Stockage** : `factures.document_consensus → financial_report.steg.donnees` (JSONB) ;
+  les factures existantes ne sont pas modifiées.
+- **Libellés photovoltaïques** configurables : `01_backend/app/config/steg_pv.json`.
+
 ## 9. Tests
 
 ```powershell
 cd 05_tests
 $env:PYTHONPATH = "..\01_backend"
-python run_all_tests.py          # 21 tests unitaires (dont 5 sur les factures STEG réelles)
+python run_all_tests.py          # 36 tests unitaires (dont 20 sur les factures STEG)
 python test_phase2_lineage.py    # 9 tests de traçabilité (lineage)
 python test_new_validation.py    # scénarios du FinancialReconciliator
 python test_num_conversion.py    # conversion des nombres

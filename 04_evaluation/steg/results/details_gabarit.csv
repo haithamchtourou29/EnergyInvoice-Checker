@@ -1,0 +1,7 @@
+facture,anomalie,champs_ok,detectee,alertes,champs_faux,duree_ocr_s
+facture_001,aucune,46/48,False,,client_ar adresse_ar,
+facture_002,aucune,38/40,False,,client_ar adresse_ar,89.4
+facture_003,aucune,42/44,False,,client_ar adresse_ar,84.7
+facture_004,aucune,38/40,False,,client_ar adresse_ar,95.0
+facture_005,aucune,38/40,False,,client_ar adresse_ar,104.6
+facture_020,montant_a_payer_faux,38/40,True,STEG_MONTANT_A_PAYER,client_ar adresse_ar,

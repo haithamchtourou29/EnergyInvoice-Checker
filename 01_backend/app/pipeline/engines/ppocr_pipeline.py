@@ -7,6 +7,7 @@ Ce pipeline utilise des règles regex, dictionnaires et positions géométriques
 Aucun VLM n'est invoqué. Transparent pour l'utilisateur.
 """
 import logging
+import re
 import os
 import time
 import tempfile
@@ -17,6 +18,7 @@ from app.pipeline.pdf_converter import resolve_image
 from app.pipeline.ocr.paddle_engine import PaddleOCREngine, is_remote_mode
 from app.pipeline.extraction.invoice_extractor import InvoiceExtractor
 from app.pipeline.extraction.steg_extractor import read_pdf_text, is_steg_invoice, extract_steg
+from app.pipeline.extraction import steg_layout
 from app.pipeline.validation import FinancialReconciliator
 from app.pipeline.validation.steg_rules import check_steg_controls, failed_as_warnings
 
@@ -32,11 +34,13 @@ class PPOCRPipeline:
         # ── 0a. Facture réelle STEG : lecture directe de la couche texte ──
         # Exacte et instantanée ; tout autre document suit le chemin OCR.
         steg_details = None
+        steg_donnees = None
         lineage = None
         if image_bytes[:5] == b"%PDF-" or str(image_path).lower().endswith(".pdf"):
             pdf_text = read_pdf_text(image_path)
             if is_steg_invoice(pdf_text):
                 lineage, steg_details = extract_steg(pdf_text)
+                steg_donnees = self._steg_pdf_form(image_path, pdf_text, lineage)
 
         if lineage is not None:
             ocr_rows = []
@@ -44,8 +48,42 @@ class PPOCRPipeline:
             endpoint = "local (sans OCR)"
         else:
             lineage, ocr_rows, ocr_engine_name, endpoint = await self._run_ocr(image_path, image_bytes)
+            # ── 0b. Image d'une facture STEG : même gabarit, appliqué aux positions OCR ──
+            words = steg_layout.ocr_rows_to_words(ocr_rows)
+            if steg_layout.looks_like_steg(words):
+                try:
+                    steg_donnees = steg_layout.parse_steg(words, source="ocr")
+                    confs = [float(r.get("confidence") or 0) for r in ocr_rows if r.get("confidence") is not None]
+                    conf = round(sum(confs) / len(confs), 3) if confs else 0.9
+                    lineage = steg_layout.to_lineage(steg_donnees, ocr_engine_name, confidence=conf)
+                    steg_details = steg_layout.to_details(steg_donnees)
+                    logger.info("[PPOCR-PIPELINE] Gabarit STEG appliqué au texte OCR")
+                except Exception as e:  # le chemin générique reste disponible
+                    logger.warning(f"[PPOCR-PIPELINE] Gabarit STEG OCR non applicable : {e}")
+                    steg_donnees = None
 
-        return self._finalize(lineage, ocr_rows, ocr_engine_name, endpoint, t0, steg_details)
+        return self._finalize(lineage, ocr_rows, ocr_engine_name, endpoint, t0, steg_details, steg_donnees)
+
+    @staticmethod
+    def _steg_pdf_form(path: str, pdf_text: str, lineage):
+        """Tous les champs du formulaire STEG depuis la couche texte (positions)."""
+        try:
+            d = steg_layout.parse_steg(steg_layout.read_pdf_words(path), source="pdf_texte")
+        except Exception as e:
+            logger.warning(f"[PPOCR-PIPELINE] Formulaire STEG (positions) indisponible : {e}")
+            return None
+        # Nom + adresse : l'ordre logique du texte (arabe / latin) est plus fiable que les positions
+        lines = [l.strip() for l in pdf_text.splitlines() if l.strip()]
+        for i, line in enumerate(lines[:-1]):
+            if "Référence" in line:
+                nom, _, adresse = lines[i + 1].partition(",")
+                d["entete"]["client_nom"] = (lineage.client.value if lineage and lineage.client.value else nom.strip()) or None
+                suite = lines[i + 2] if i + 2 < len(lines) else ""
+                if suite and not re.search(r"pannage|District|FACTURE|[\u0600-\u06FF]", suite):
+                    adresse = f"{adresse.strip()}, {re.sub(r'(?<=[A-Z])s$', '', suite)}" if adresse.strip() else suite
+                d["entete"]["client_adresse"] = adresse.strip(" ,") or d["entete"]["client_adresse"]
+                break
+        return d
 
     async def _run_ocr(self, image_path: str, image_bytes: bytes):
         """Chemin standard : PDF → image → PaddleOCR → InvoiceExtractor."""
@@ -91,7 +129,8 @@ class PPOCRPipeline:
         logger.info(f"[PPOCR-PIPELINE] OCR terminé: {len(ocr_rows)} rows via {ocr_engine_name}")
         return lineage, ocr_rows, ocr_engine_name, endpoint
 
-    def _finalize(self, lineage, ocr_rows, ocr_engine_name, endpoint, t0, steg_details=None) -> ExtractionResult:
+    def _finalize(self, lineage, ocr_rows, ocr_engine_name, endpoint, t0, steg_details=None,
+                  steg_donnees=None) -> ExtractionResult:
         # ── 3. Validation financière & Scoring ────────────────────────────
         def get_val(field_name: str):
             f = getattr(lineage, field_name, None)
@@ -165,6 +204,12 @@ class PPOCRPipeline:
         financial_failed = reconciled.get("financial_validation") == "FAILED"
         if steg_details:
             controls = check_steg_controls(steg_details)
+            if steg_donnees:
+                # contrôles champ par champ (qté = nouveau − ancien, HT = qté × P.U., CCP, PV…)
+                codes = {c["code"] for c in controls}
+                controls += [dict(c, code="STEG_CHAMP_" + c["champ"].upper().replace(".", "_"))
+                             for c in steg_layout.form_controls(steg_donnees)
+                             if not c["ok"] and not steg_layout.redundant_control(c, codes)]
             steg_failed = failed_as_warnings(controls)
             warnings += steg_failed
             financial_failed = financial_failed or bool(steg_failed)
@@ -179,6 +224,8 @@ class PPOCRPipeline:
                     "contribution_cl", "contribution_rtt", "fte_electricite", "fte_gaz", "tva_seule",
                     "total_taxes", "montant_total", "arrieres", "paiements_precedents", "montant_a_payer",
                     "periode_du", "periode_au", "date_limite")},
+                "donnees": steg_donnees,
+                "controles_champs": steg_layout.form_controls(steg_donnees) if steg_donnees else [],
             }}
 
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
@@ -214,3 +261,4 @@ class PPOCRPipeline:
             lineage=lineage,
             raw_json=flat_dict,
         )
+

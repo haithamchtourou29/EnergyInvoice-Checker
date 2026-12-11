@@ -18,6 +18,8 @@ UNIT_TEST_MODULES = [
     "test_table_classifier",
     "test_weighted_scorer",
     "test_steg_extractor",
+    "test_column_detection",
+    "test_steg_layout",
 ]
 
 if __name__ == "__main__":

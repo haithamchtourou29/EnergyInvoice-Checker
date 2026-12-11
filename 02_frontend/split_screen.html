@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/split_screen.css?v=1">
     <link rel="stylesheet" href="/static/css/steg-controls.css?v=1">
+    <link rel="stylesheet" href="/static/css/steg-form.css?v=2">
 </head>
 
 <body>
@@ -137,7 +138,20 @@
                 </div>
             </div>
 
-            <!-- Form Fields -->
+            <!-- Formulaire complet STEG (affiché pour une facture STEG) -->
+            <div id="stegForm" class="steg-form" style="display: none;"></div>
+            <div class="totals-card steg-summary" id="stegSummary" style="display: none;">
+                <div class="total-box"><span>Total Consommation &amp; Services (14)</span><strong id="sum14">—</strong></div>
+                <div class="total-box"><span>Total taxes (15)</span><strong id="sum15" style="color:#f0883e;">—</strong></div>
+                <div class="total-box"><span>Montant total (16)</span><strong id="sum16">—</strong></div>
+                <div class="total-box sf-pay"><span>Montant à payer (19)</span><strong id="sum19">—</strong></div>
+                <button class="btn-validate" onclick="saveAndValidate()">
+                    <span>💾</span> Enregistrer &amp; Valider
+                </button>
+            </div>
+
+            <!-- Formulaire générique (factures non STEG) -->
+            <div id="genericForm">
             <div class="form-grid">
                 <div class="form-group" onmouseenter="highlightBBox('bbox-invnum')" onmouseleave="unhighlightBBox('bbox-invnum')">
                     <label>N° Facture</label>
@@ -215,6 +229,7 @@
                     <span>💾</span> Enregistrer &amp; Valider
                 </button>
             </div>
+            </div>
 
             <div id="stegControls" class="steg-controls" style="display: none;"></div>
         </div>
@@ -222,7 +237,8 @@
     </div>
 
     <script src="/static/js/steg-controls.js?v=1"></script>
-    <script src="/static/js/split_screen.js?v=3"></script>
+    <script src="/static/js/steg-form.js?v=1"></script>
+    <script src="/static/js/split_screen.js?v=4"></script>
 </body>
 
 </html>

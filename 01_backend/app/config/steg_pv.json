@@ -1,0 +1,18 @@
+{
+  "_commentaire": "Libellés des lignes d'autoproduction photovoltaïque (PROSOL Elec / BT) sur la facture STEG. Mots recherchés (majuscules ignorées) dans la colonne Libellés. À confirmer sur une vraie facture PV.",
+  "injection": ["PROSOL", "INJECTION", "INJECT"],
+  "soutirage": ["SOUTIRAGE", "ECLAIRAGE"],
+  "net": ["SOLDE", "NET"],
+  "report": ["REPORT"],
+  "rachat": ["RACHAT", "EXCEDENT"],
+  "libelles_formulaire": {
+    "puissance_kwc": "Puissance PV (kWc)",
+    "compteur": "N° compteur bidirectionnel",
+    "soutirage": "Soutirage (énergie consommée du réseau)",
+    "injection": "Injection (énergie produite envoyée au réseau)",
+    "report_precedent": "Report d'excédent précédent (kWh)",
+    "energie_nette": "Énergie nette facturée (kWh)",
+    "excedent_reporte": "Excédent reporté (kWh)",
+    "rachat": "Excédent racheté"
+  }
+}
