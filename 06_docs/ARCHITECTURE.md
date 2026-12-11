@@ -172,11 +172,15 @@ Swagger : `/docs` ; ReDoc : `/redoc` ; les fichiers de `02_frontend/` sont aussi
 
 ## 6. Interfaces web — `02_frontend/`
 
-| Fichier | URL | Rôle |
-|---------|-----|------|
-| `index.html` | `/ui` | Connexion, dépôt, extraction PP-OCR, résultats, alertes, exports |
-| `dashboard.html` | `/dashboard` | KPI depuis `GET /documents/stats` |
-| `split_screen.html` | `/split-screen` | Aperçu du document + édition des champs + `PUT /documents/{id}/facture` |
+| Page | Styles | Script | URL | Rôle |
+|------|--------|--------|-----|------|
+| `index.html` | `css/index.css` | `js/index.js` | `/ui` | Connexion, dépôt, extraction PP-OCR, résultats, alertes, exports |
+| `dashboard.html` | `css/dashboard.css` | `js/dashboard.js` | `/dashboard` | KPI depuis `GET /documents/stats` |
+| `split_screen.html` | `css/split_screen.css` | `js/split_screen.js` | `/split-screen` | Aperçu du document + édition des champs + `PUT /documents/{id}/facture` |
+
+Chaque page HTML ne contient que la structure ; ses styles et sa logique sont chargés depuis
+`/static/css/` et `/static/js/`. `js/chart-fallback.js` charge Chart.js depuis le CDN si
+`assets/chart.umd.min.js` est absent.
 
 Le jeton JWT est conservé dans `localStorage` (`ocr_jwt`) et envoyé en `Authorization: Bearer`.
 
@@ -186,7 +190,7 @@ Le jeton JWT est conservé dans `localStorage` (`ocr_jwt`) et envoyé en `Author
   (8 vectorielles ReportLab, 8 scannées raster) et `03_data/ground_truth/ground_truth.json`
   (12 conformes, 4 anomalies : `fac_004`, `fac_008`, `fac_011`, `fac_016`).
 - Tests : depuis `05_tests/` avec `$env:PYTHONPATH = "..\01_backend"` :
-  `python run_all_tests.py` (17), `python test_phase2_lineage.py` (9),
+  `python run_all_tests.py` (16), `python test_phase2_lineage.py` (9),
   `python test_new_validation.py`, `python test_num_conversion.py`.
 - Évaluation : `cd 04_evaluation/metrics; python run_evaluation.py` (serveur démarré, `EVAL_API_URL`
   pour changer d'adresse). Dépose les 16 factures en `ppocr`, calcule F1 sur HT / TVA / TTC (± 0,05),

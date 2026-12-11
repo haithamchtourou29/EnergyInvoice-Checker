@@ -1,0 +1,388 @@
+/* Styles de split_screen.html */
+
+:root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-card: #21262d;
+    --border: #30363d;
+    --accent-blue: #58a6ff;
+    --accent-purple: #bc8cff;
+    --success: #238636;
+    --success-glow: rgba(35, 134, 54, 0.25);
+    --danger: #f85149;
+    --danger-glow: rgba(248, 81, 73, 0.25);
+    --text: #c9d1d9;
+    --text-heading: #f0f6fc;
+    --text-muted: #8b949e;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Outfit', sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Top Navigation */
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0.65rem 1.5rem;
+    flex-shrink: 0;
+}
+
+.nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-weight: 700;
+    font-size: 1.15rem;
+    background: linear-gradient(135deg, #79c0ff 0%, #d2a8ff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.nav-actions {
+    display: flex;
+    gap: 0.8rem;
+    align-items: center;
+}
+
+.nav-btn {
+    background: rgba(88, 166, 255, 0.1);
+    color: var(--accent-blue);
+    border: 1px solid rgba(88, 166, 255, 0.3);
+    padding: 0.4rem 0.9rem;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 0.84rem;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+
+.nav-btn:hover {
+    background: rgba(88, 166, 255, 0.2);
+    border-color: var(--accent-blue);
+}
+
+/* Split Screen Container */
+.split-container {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    flex: 1;
+    overflow: hidden;
+}
+
+/* Left Pane: Document Viewer */
+.left-pane {
+    background: #090d13;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.pane-toolbar {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0.55rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+}
+
+.zoom-controls {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+}
+
+.tool-btn {
+    background: var(--panel-card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.25rem 0.6rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: background 0.15s;
+}
+
+.tool-btn:hover {
+    background: var(--border);
+    color: var(--text-heading);
+}
+
+.doc-preview-wrap {
+    flex: 1;
+    padding: 1.5rem;
+    overflow: auto;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    position: relative;
+}
+
+/* High-Definition Invoice Sheet */
+.invoice-sheet {
+    background: #ffffff;
+    color: #1a1a1a;
+    width: 100%;
+    max-width: 490px;
+    padding: 2.2rem 2rem;
+    border-radius: 6px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+    font-family: Arial, sans-serif;
+    font-size: 11px;
+    position: relative;
+    transform-origin: top center;
+    transition: transform 0.2s ease;
+}
+
+/* Highlight BBoxes */
+.bbox-highlight {
+    position: absolute;
+    border: 2px solid #bc8cff;
+    background: rgba(188, 140, 255, 0.15);
+    border-radius: 3px;
+    pointer-events: none;
+    transition: all 0.2s ease;
+}
+
+.bbox-highlight.active {
+    border: 2.5px solid #58a6ff;
+    background: rgba(88, 166, 255, 0.35);
+    box-shadow: 0 0 12px rgba(88, 166, 255, 0.6);
+}
+
+.bbox-label {
+    position: absolute;
+    top: -18px;
+    left: -1px;
+    background: #bc8cff;
+    color: #000;
+    font-size: 8.5px;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.bbox-highlight.active .bbox-label {
+    background: #58a6ff;
+    color: #fff;
+}
+
+/* Right Pane: Form & Details */
+.right-pane {
+    background: var(--bg);
+    overflow-y: auto;
+    padding: 1.5rem 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+}
+
+.right-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1rem;
+}
+
+.right-header h2 {
+    font-size: 1.25rem;
+    color: var(--text-heading);
+    font-weight: 700;
+}
+
+.status-pill {
+    padding: 0.4rem 0.9rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: all 0.25s ease;
+}
+
+.status-reconciled {
+    background: rgba(35, 134, 54, 0.25);
+    color: #3fb950;
+    border: 1px solid rgba(63, 185, 80, 0.4);
+    box-shadow: 0 0 10px rgba(63, 185, 80, 0.15);
+}
+
+.status-discrepancy {
+    background: rgba(248, 81, 73, 0.2);
+    color: #f85149;
+    border: 1px solid rgba(248, 81, 73, 0.4);
+    box-shadow: 0 0 10px rgba(248, 81, 73, 0.15);
+}
+
+/* Form Grid */
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.form-group label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.form-group input {
+    background: var(--panel-card);
+    border: 1px solid var(--border);
+    color: var(--text-heading);
+    padding: 0.6rem 0.85rem;
+    border-radius: 6px;
+    font-size: 0.92rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-group input:focus {
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.15);
+}
+
+/* Table of Line Items */
+.items-section h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-heading);
+    margin-bottom: 0.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.items-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.items-table th {
+    background: var(--panel-card);
+    color: var(--text-muted);
+    padding: 0.65rem 0.8rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+}
+
+.items-table td {
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid rgba(48, 54, 61, 0.5);
+    color: var(--text);
+}
+
+.table-input {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-heading);
+    padding: 0.25rem 0.4rem;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    width: 100%;
+    transition: all 0.15s;
+}
+
+.table-input:hover {
+    border-color: rgba(88, 166, 255, 0.3);
+    background: var(--panel-card);
+}
+
+.table-input:focus {
+    outline: none;
+    border-color: var(--accent-blue);
+    background: var(--panel-card);
+}
+
+/* Totals & Dynamic Calculation Card */
+.totals-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr) 1.2fr;
+    gap: 1rem;
+    align-items: center;
+}
+
+.total-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.total-box span {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.total-box strong {
+    font-size: 1.15rem;
+    color: var(--text-heading);
+}
+
+.btn-validate {
+    background: #238636;
+    color: #fff;
+    border: none;
+    padding: 0.75rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.btn-validate:hover {
+    background: #2ea043;
+}
+
+.btn-validate:active {
+    transform: scale(0.98);
+}

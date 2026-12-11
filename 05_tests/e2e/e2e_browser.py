@@ -37,8 +37,8 @@ with sync_playwright() as p:
         pg.get_by_text("Continuer en mode Démo (sans compte)").click()
         pg.wait_for_selector("#loginOverlay", state="hidden", timeout=5000)
         check("/ui bouton 'Continuer en mode Démo' -> overlay fermé", not pg.locator("#loginOverlay").is_visible(), pg.locator("#ubEmail").inner_text())
-        check("/ui moteur unique PP-OCR sélectionné, aucune carte Qwen",
-              "selected-ppocr" in pg.locator("#cardPPOCR").get_attribute("class") and pg.locator("#cardQwen").count() == 0,
+        check("/ui moteur unique PP-OCR sélectionné, aucune autre carte moteur",
+              "selected-ppocr" in pg.locator("#cardPPOCR").get_attribute("class") and pg.locator("[id^=card]:not(#cardPPOCR)").count() == 0,
               pg.locator("#cardPPOCR").get_attribute("class"))
         ctx.close()
 

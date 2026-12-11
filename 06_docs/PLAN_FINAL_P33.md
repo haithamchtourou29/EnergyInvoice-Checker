@@ -71,7 +71,7 @@ Racine : `P33_EnergyInvoice_Checker`
    - BUG CONNU : ligne 178 fait `self.assertEqual(len(lin.table["rows"]), 1)` -> `AttributeError: 'DocumentLineage' object has no attribute 'table'`.
    - CORRECTION : Sur `DocumentLineage`, l'attribut est `lin.items`. Corrige pour vérifier `len(lin.items) == 1` ET appelle aussi `TableExtractor().extract(df)` directement pour vérifier `len(table.rows) == 1` (garantissant que `"Montant Net HT: 99.00"`, `"TVA (19%): 18.81"` et `"Net a payer TTC: 117.81"` sont bien exclus du tableau).
 2. Exécute depuis `05_tests/` (avec `$env:PYTHONPATH = "..\01_backend"`):
-   - `python run_all_tests.py` -> DOIT passer **17/17 OK** (exit code 0)
+   - `python run_all_tests.py` -> DOIT passer **16/16 OK** (exit code 0)
    - `python test_phase2_lineage.py` -> DOIT passer **9/9 PASS**
    - `python test_new_validation.py` -> DOIT passer **5/5 PASS**
    - `python test_num_conversion.py` -> DOIT passer **ALL TESTS PASSED**
@@ -138,17 +138,17 @@ Racine : `P33_EnergyInvoice_Checker`
      * Tester la modification + clic `"💾 Enregistrer & Valider"` sur un document de test temporaire (ou restaurer la valeur d'origine après vérification) et confirmer le passage au vert en base PostgreSQL.
 
 ### PHASE 6 — DOCUMENTATION, GIT & KIT DE SOUTENANCE (12 DÉCEMBRE)
-13. Relis `00_START_HERE/README.md`, `00_START_HERE/🚀 How to Launch the App.txt` et `06_docs/ARCHITECTURE.md` pour t'assurer que chaque chemin, URL, commande et métrique est 100% à jour.
+13. Relis `README.md`, `06_docs/🚀 How to Launch the App.txt` et `06_docs/ARCHITECTURE.md` pour t'assurer que chaque chemin, URL, commande et métrique est 100% à jour.
 14. Vérifie `.gitignore` à la racine (ne doit jamais tracker `.env`, `uploads/`, `__pycache__/`, `*.pyc`, `.venv/`). Initialise un dépôt Git propre si demandé ou vérifie qu'aucun secret n'est exposé.
 15. Génère un fichier complet **`06_docs/SUPPORT_SOUTENANCE.md`** contenant tout prêt pour ma soutenance du 12 décembre :
-   - Plan détaillé des 7 slides (Problématique, Architecture technique & Pipeline, Jeu de données 16 factures & 4 types d'anomalies, Tableau comparatif exact des métriques issues de `03_data/sample_results/evaluation_report.json` — Précision/Rappel/F1 par champ HT/TVA/TTC, Macro-F1 Modèle vs Baseline Regex, TP/FP/FN/TN alertes — Captures/description de `/ui`, `/dashboard`, `/split-screen`, Conclusion & Perspectives dont Qwen2-VL GPU)
-   - Mon **script exact de démonstration live en 3 minutes** (quelle URL ouvrir en 1er, quel fichier PDF conforme puis quel fichier PDF anomalie uploader, comment montrer l'anomalie sur `/split-screen`, la corriger, sauvegarder en base PostgreSQL et rafraîchir `/dashboard`, et quoi répondre aux questions pièges du jury : pourquoi PaddleOCR vs Baseline Regex, gestion d'indisponibilité Qwen 503 sans fallback silencieux, tolérance ±0.05, persistance Neon).
+   - Plan détaillé des 7 slides (Problématique, Architecture technique & Pipeline, Jeu de données 16 factures & 4 types d'anomalies, Tableau comparatif exact des métriques issues de `03_data/sample_results/evaluation_report.json` — Précision/Rappel/F1 par champ HT/TVA/TTC, Macro-F1 Modèle vs Baseline Regex, TP/FP/FN/TN alertes — Captures/description de `/ui`, `/dashboard`, `/split-screen`, Conclusion & Perspectives)
+   - Mon **script exact de démonstration live en 3 minutes** (quelle URL ouvrir en 1er, quel fichier PDF conforme puis quel fichier PDF anomalie uploader, comment montrer l'anomalie sur `/split-screen`, la corriger, sauvegarder en base PostgreSQL et rafraîchir `/dashboard`, et quoi répondre aux questions pièges du jury : pourquoi PaddleOCR vs Baseline Regex, rejet d'un moteur inconnu en HTTP 400, tolérance ±0.05, persistance Neon).
 
 ================================================================================
 3. RÈGLES D'OR & VALIDATION FINALE AVANT DE ME RÉPONDRE
 ================================================================================
 - Ne mets JAMAIS de secrets (`DATABASE_URL`, `SECRET_KEY`) dans le code ni dans les docs.
-- Le moteur Qwen2-VL a été retiré le 2026-12-11 : PP-OCR est le seul moteur (copie avec Qwen : dossier `P33_EnergyInvoice_Checker_COPIE_avec_Qwen_2026-12-11`).
+- PP-OCR (PaddleOCR) est le seul moteur d'extraction.
 - Garde 100% des tests unitaires verts après ta DERNIÈRE modification.
 - Ne me rapporte comme "vérifié" QUE les tests, commandes, métriques et écrans que tu as réellement exécutés et observés après ton dernier edit.
 - À la fin, affiche-moi un bilan synthétique :

@@ -39,7 +39,7 @@ try:
     # ── Moteur inconnu refusé (seul PP-OCR existe) ─────────────────────
     nb_avant = len(requests.get(f"{B}/documents/", headers=H).json())
     with open(os.path.join(INV, "fac_001_steg_vec.pdf"), "rb") as f:
-        r = requests.post(f"{B}/documents/upload", headers=H, files={"file": ("fac_001_steg_vec.pdf", f, "application/pdf")}, data={"extractor_type": "qwen"}, timeout=60)
+        r = requests.post(f"{B}/documents/upload", headers=H, files={"file": ("fac_001_steg_vec.pdf", f, "application/pdf")}, data={"extractor_type": "moteur_inconnu"}, timeout=60)
     nb_apres = len(requests.get(f"{B}/documents/", headers=H).json())
     check("POST upload moteur inconnu -> 400, aucun document créé", r.status_code == 400 and nb_apres == nb_avant, f"{r.status_code} {nb_avant}->{nb_apres}")
 
