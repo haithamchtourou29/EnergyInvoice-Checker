@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.auth import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
-from app.pipeline.validation.steg_rules import check_steg_controls, failed_as_warnings
+from app.pipeline.validation.steg_rules import check_steg_controls, failed_as_warnings, score_controle
 from app.pipeline.extraction import steg_layout
 from app.models.document import Document
 from app.models.extraction import Facture, LigneFacture
@@ -511,7 +511,10 @@ async def update_facture(
     # Recalculer la cohérence financière (lignes + HT + TVA = TTC)
     warnings = []
     steg_summary = None
+    est_steg = steg_d is not None or bool(((facture.document_consensus or {}).get("financial_report") or {}).get("steg"))
     for idx, line in enumerate(facture.lignes):
+        if est_steg and (line.description or "").startswith("Redevances fixes"):
+            continue  # HT = Puissance / Débit × mois × P.U. : contrôlé par les règles STEG
         if line.quantite is not None and line.prix_unitaire is not None and line.montant_ht is not None:
             expected_line = round(float(line.quantite) * float(line.prix_unitaire), 3)
             actual_line = float(line.montant_ht)
@@ -568,6 +571,12 @@ async def update_facture(
         n_ok = sum(1 for c in controles if c["ok"])
         n_ver = sum(1 for c in controles if c["ok"] is not None)
         steg_summary = f"Contrôles STEG : {n_ok}/{n_ver} conformes"
+        base = fin.get("score_extraction")
+        if base is None:
+            base = float(facture.score_confiance) if facture.score_confiance is not None else None
+            fin["score_extraction"] = base
+        generic_ko = len({w["code"] for w in warnings if w["code"].startswith("INVALID_")})
+        facture.score_confiance = score_controle(base, controles, generic_ko)
     elif steg:
         warnings += failed_as_warnings(steg.get("controles") or [])
 

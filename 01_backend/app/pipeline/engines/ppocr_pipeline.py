@@ -20,7 +20,7 @@ from app.pipeline.extraction.invoice_extractor import InvoiceExtractor
 from app.pipeline.extraction.steg_extractor import read_pdf_text, is_steg_invoice, extract_steg
 from app.pipeline.extraction import steg_layout
 from app.pipeline.validation import FinancialReconciliator
-from app.pipeline.validation.steg_rules import check_steg_controls, failed_as_warnings
+from app.pipeline.validation.steg_rules import check_steg_controls, failed_as_warnings, score_controle
 
 logger = logging.getLogger(__name__)
 
@@ -206,7 +206,12 @@ class PPOCRPipeline:
         warnings = list(reconciled.get("validation_warnings", []))
         summary = reconciled.get("validation_summary")
         financial_failed = reconciled.get("financial_validation") == "FAILED"
+        controls = []
         if steg_details:
+            # Redevances fixes STEG : HT = Puissance / Débit × mois × P.U., contrôlé par les règles STEG ;
+            # le contrôle générique qté × P.U. ne s'y applique pas.
+            warnings = [w for w in warnings if not is_redevance_line_warning(w, flat_dict.get("items") or [])]
+            financial_failed = any(w.get("code") in GENERIC_FINANCIAL for w in warnings)
             controls = check_steg_controls(steg_details)
             if steg_donnees:
                 # contrôles champ par champ (qté = nouveau − ancien, HT = qté × P.U., CCP, PV…)
@@ -233,6 +238,15 @@ class PPOCRPipeline:
                 "donnees": steg_donnees,
                 "controles_champs": steg_layout.form_controls(steg_donnees) if steg_donnees else [],
             }}
+
+        # Score affiché : jamais 100 % avec des anomalies (score × conformes / vérifiables)
+        generic_ko = len({w.get("code") for w in warnings if w.get("code") in GENERIC_FINANCIAL})
+        score_extraction = api_score
+        if controls:
+            api_score = score_controle(api_score, controls, generic_ko)
+        elif generic_ko:
+            api_score = round(api_score * (len(GENERIC_FINANCIAL) - generic_ko) / len(GENERIC_FINANCIAL), 3)
+        fin_report = {**fin_report, "score_extraction": score_extraction}
 
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
 
@@ -268,3 +282,16 @@ class PPOCRPipeline:
             raw_json=flat_dict,
         )
 
+
+
+GENERIC_FINANCIAL = ("INVALID_LINE_TOTAL", "INVALID_SUBTOTAL", "INVALID_TOTAL")
+
+
+def is_redevance_line_warning(w: dict, items: list) -> bool:
+    """INVALID_LINE_TOTAL sur une ligne « Redevances fixes » d'une facture STEG."""
+    if w.get("code") != "INVALID_LINE_TOTAL":
+        return False
+    i = w.get("row_index")
+    if not isinstance(i, int) or not (0 <= i < len(items)):
+        return False
+    return str(items[i].get("description") or "").startswith("Redevances fixes")

@@ -1,0 +1,193 @@
+{
+ "ccp": {
+  "cle": "C1V",
+  "code": "07012",
+  "montant": 695.0,
+  "reference": "0000067100000000OL1",
+  "autorisation": "Autorisation n° 62 du 22/08/1985"
+ },
+ "gaz": {
+  "total": 233.205,
+  "lignes": [
+   {
+    "pu": 0.447,
+    "tva": 19,
+    "libelle": "GAZ-NATUR",
+    "nb_mois": 4,
+    "compteur": "3006104",
+    "quantite": 515,
+    "puissance": 5,
+    "montant_ht": null,
+    "index_ancien": 9744,
+    "index_nouveau": null,
+    "moyenne_mensuelle": null
+   }
+  ],
+  "redevances": [
+   {
+    "pu": 0.15,
+    "tva": null,
+    "libelle": "GAZ-NATUR",
+    "nb_mois": 4,
+    "compteur": "3006104",
+    "quantite": null,
+    "puissance": 5,
+    "montant_ht": null,
+    "index_ancien": null,
+    "index_nouveau": null,
+    "moyenne_mensuelle": null
+   }
+  ]
+ },
+ "taxes": {
+  "tva": {
+   "pu": null,
+   "qte": null,
+   "total": 87.825
+  },
+  "total": 106.551,
+  "fte_gaz": {
+   "pu": 2.4,
+   "qte": 515,
+   "total": 1.236
+  },
+  "contribution_cl": {
+   "pu": 5,
+   "qte": 1429,
+   "total": 7.145
+  },
+  "fte_electricite": {
+   "pu": 1,
+   "qte": 1429,
+   "total": 1.429
+  },
+  "contribution_rtt": {
+   "pu": null,
+   "qte": null,
+   "total": 8.916
+  }
+ },
+ "entete": {
+  "district": "ELMENZAH",
+  "reference": "10000 000 0",
+  "client_nom": "CLIENT TEST",
+  "periode_au": "2022-03-11",
+  "periode_du": "2021-11-12",
+  "code_barres": null,
+  "fournisseur": "STEG",
+  "n_depannage": "70000000",
+  "type_facture": "FACTURE SUR RELEVE",
+  "date_emission": null,
+  "client_adresse": "ADRESSE TEST"
+ },
+ "source": "ocr",
+ "montants": {
+  "arrieres": 29.818,
+  "date_limite": "2022-04-06",
+  "montant_total": 665.445,
+  "montant_a_payer": 695.0,
+  "montant_lettres": "SIX CENTS QUATRE-VINGT- QUINZE DINARS ZERO TTC",
+  "paiements_precedents": 0.0,
+  "date_prochaine_releve": "2022-07-13"
+ },
+ "services": {
+  "total": 0.0,
+  "lignes": []
+ },
+ "electricite": {
+  "total": 325.689,
+  "lignes": [
+   {
+    "pu": 0,
+    "tva": null,
+    "libelle": "ECLAIRAGE",
+    "nb_mois": 4,
+    "compteur": "181966",
+    "quantite": 1429,
+    "puissance": 7,
+    "montant_ht": null,
+    "index_ancien": 40973,
+    "index_nouveau": null,
+    "moyenne_mensuelle": null
+   },
+   {
+    "pu": 0.176,
+    "tva": 13,
+    "libelle": "TRANCHE1",
+    "nb_mois": null,
+    "compteur": null,
+    "quantite": 800,
+    "puissance": null,
+    "montant_ht": null,
+    "index_ancien": null,
+    "index_nouveau": null,
+    "moyenne_mensuelle": null
+   },
+   {
+    "pu": 0.218,
+    "tva": 13,
+    "libelle": "TRANCHE2",
+    "nb_mois": null,
+    "compteur": null,
+    "quantite": 400,
+    "puissance": null,
+    "montant_ht": null,
+    "index_ancien": null,
+    "index_nouveau": null,
+    "moyenne_mensuelle": null
+   },
+   {
+    "pu": 0.341,
+    "tva": 13,
+    "libelle": "TRANCHE3",
+    "nb_mois": null,
+    "compteur": null,
+    "quantite": 229,
+    "puissance": null,
+    "montant_ht": null,
+    "index_ancien": null,
+    "index_nouveau": null,
+    "moyenne_mensuelle": null
+   }
+  ],
+  "redevances": [
+   {
+    "pu": 0.7,
+    "tva": 19,
+    "libelle": "ECLAIRAGE",
+    "nb_mois": 4,
+    "compteur": null,
+    "quantite": null,
+    "puissance": 7,
+    "montant_ht": null,
+    "index_ancien": null,
+    "index_nouveau": null,
+    "moyenne_mensuelle": null
+   }
+  ]
+ },
+ "photovoltaique": {
+  "actif": false,
+  "rachat": {
+   "pu": null,
+   "montant": null,
+   "quantite": null
+  },
+  "compteur": null,
+  "injection": {
+   "ancien": null,
+   "nouveau": null,
+   "quantite": null
+  },
+  "soutirage": {
+   "ancien": null,
+   "nouveau": null,
+   "quantite": null
+  },
+  "energie_nette": null,
+  "puissance_kwc": null,
+  "excedent_reporte": null,
+  "report_precedent": null
+ },
+ "total_conso_services": 558.894
+}

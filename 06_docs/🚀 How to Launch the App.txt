@@ -46,7 +46,7 @@ Santé                 : http://127.0.0.1:8000/health   -> {"status":"ok"}
 ----------------------------------
 cd "C:\Users\LENOVO\Desktop\Projects\Projet Web 2IDSD\P33_EnergyInvoice_Checker\05_tests"
 $env:PYTHONPATH = "..\01_backend"
-python run_all_tests.py          (38 tests)
+python run_all_tests.py          (44 tests)
 python test_phase2_lineage.py    (9 tests)
 python test_new_validation.py
 python test_num_conversion.py

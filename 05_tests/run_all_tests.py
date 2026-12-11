@@ -20,6 +20,7 @@ UNIT_TEST_MODULES = [
     "test_steg_extractor",
     "test_column_detection",
     "test_steg_layout",
+    "test_steg_non_regression",
 ]
 
 if __name__ == "__main__":

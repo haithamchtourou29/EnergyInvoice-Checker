@@ -27,7 +27,7 @@ from sqlalchemy import text  # noqa: E402
 from app.core.database import engine  # noqa: E402
 from app.pipeline.extraction import steg_layout as SL  # noqa: E402
 from app.pipeline.validation import FinancialReconciliator  # noqa: E402
-from app.pipeline.validation.steg_rules import check_steg_controls, failed_as_warnings  # noqa: E402
+from app.pipeline.validation.steg_rules import check_steg_controls, failed_as_warnings, score_controle  # noqa: E402
 
 FINANCIERS = ("INVALID_TOTAL", "INVALID_SUBTOTAL", "INVALID_LINE_TOTAL")
 
@@ -63,7 +63,11 @@ def generiques(f, lignes) -> list:
             "total": float(f["total"]) if f["total"] is not None else None,
             "items": rows, "table": {"rows": rows}}
     out = FinancialReconciliator(tolerance=0.05).reconcile_invoice(flat)
-    return [w for w in out.get("validation_warnings", []) if w.get("code") in FINANCIERS]
+    warns = [w for w in out.get("validation_warnings", []) if w.get("code") in FINANCIERS]
+    # Redevances fixes : HT = Puissance / Débit × mois × P.U. (règles STEG), pas qté × P.U.
+    desc = [str(l["description"] or "") for l in lignes]
+    return [w for w in warns if not (w["code"] == "INVALID_LINE_TOTAL" and isinstance(w.get("row_index"), int)
+                                     and w["row_index"] < len(desc) and desc[w["row_index"]].startswith("Redevances fixes"))]
 
 
 def steg(fin_steg: dict):
@@ -110,6 +114,7 @@ async def main(args):
         fin = dict(consensus.get("financial_report") or {})
         warn = generiques(f, ls)
         n_ok = n_ver = None
+        controles = []
         if fin.get("steg"):
             controles, steg_warn, fin["steg"] = steg(fin["steg"])
             if fin["steg"].get("donnees"):
@@ -121,27 +126,37 @@ async def main(args):
         autres = [w for w in (f["avertissements"] or [])
                   if w.get("code") not in FINANCIERS and not str(w.get("code", "")).startswith("STEG_")]
         nouveaux = autres + warn
-        score = float(f["score_confiance"] or 0)
+        base = fin.get("score_extraction")
+        if base is None:
+            base = float(f["score_confiance"] or 0)
+            fin["score_extraction"] = base
+        generic_ko = len({w["code"] for w in warn if w["code"] in FINANCIERS})
+        if controles:
+            score = score_controle(base, controles, generic_ko)
+        else:
+            score = round(base * (len(FINANCIERS) - generic_ko) / len(FINANCIERS), 3)
         statut = "valide" if score >= 0.90 and not warn else "a_verifier"
         avant = [w.get("code") for w in (f["avertissements"] or []) if w.get("code") in FINANCIERS or str(w.get("code", "")).startswith("STEG_")]
         apres = [w["code"] for w in warn]
-        changements.append((f["id"], f["document_id"], f["numero_facture"], f["statut_validation"], statut, score, avant, apres,
+        changements.append((f["id"], f["document_id"], f["numero_facture"], f["statut_validation"], statut,
+                            (float(f["score_confiance"] or 0), score), avant, apres,
                             f"{n_ok}/{n_ver}" if n_ver is not None else "—"))
-        if statut != f["statut_validation"] or avant != apres:
+        if statut != f["statut_validation"] or avant != apres or abs(score - float(f["score_confiance"] or 0)) > 1e-4 \
+                or "score_extraction" not in ((f["document_consensus"] or {}).get("financial_report") or {}):
             consensus["financial_report"] = fin
-            mises_a_jour.append((f["id"], statut, nouveaux, consensus))
+            mises_a_jour.append((f["id"], statut, nouveaux, consensus, score))
 
-    print(f"{'facture':>7} {'doc':>4}  {'numéro':<16} {'avant':<11} {'après':<11} score  contrôles STEG  alertes financières avant → après")
-    for fid, doc, num, a, b, score, av, ap, ctl in changements:
+    print(f"{'facture':>7} {'doc':>4}  {'numéro':<16} {'avant':<11} {'après':<11} {'score':<13} contrôles  alertes financières avant → après")
+    for fid, doc, num, a, b, (s0, s1), av, ap, ctl in changements:
         mark = "  ← statut changé" if a != b else ""
-        print(f"{fid:>7} {doc:>4}  {str(num):<16} {a:<11} {b:<11} {score:.2f}  {ctl:<14}  {av} → {ap}{mark}")
+        print(f"{fid:>7} {doc:>4}  {str(num):<16} {a:<11} {b:<11} {s0:.2f} → {s1:.2f}  {ctl:<9}  {av} → {ap}{mark}")
 
     if args.appliquer and mises_a_jour:
         async with engine.begin() as c:
-            for fid, statut, warns, consensus in mises_a_jour:
+            for fid, statut, warns, consensus, score in mises_a_jour:
                 await c.execute(text("update factures set statut_validation=:s, avertissements=cast(:w as jsonb), "
-                                     "document_consensus=cast(:c as jsonb) where id=:i"),
-                                {"s": statut, "w": json.dumps(warns, default=_json, ensure_ascii=False),
+                                     "document_consensus=cast(:c as jsonb), score_confiance=:sc where id=:i"),
+                                {"s": statut, "sc": score, "w": json.dumps(warns, default=_json, ensure_ascii=False),
                                  "c": json.dumps(consensus, default=_json, ensure_ascii=False), "i": fid})
         print(f"{len(mises_a_jour)} facture(s) mise(s) à jour.")
     elif mises_a_jour:

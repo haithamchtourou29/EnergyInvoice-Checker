@@ -246,6 +246,10 @@ place un badge rouge à côté du champ concerné.
 - **Taxes (6)–(9)** : Total = Qté × P.U. imprimés sur la facture (millimes ÷ 1000), jamais un
   taux fixe. La ligne compteur récapitulative et ses tranches (TRANCHE1/2/3) ne sont jamais
   additionnées.
+- **Facture intermédiaire / estimative** : index non relevé, « qté = nouveau − ancien » non vérifiable.
+  **FTE au prorata** (mention « التناسب », art. 51 LF 2024, ou Qté vide) : non vérifiable (gris).
+  **Redevances fixes** (élec et gaz) : HT = Puissance / Débit × Nbre de mois × P.U. ; TVA vide → 19 %.
+  **Score** : score d'extraction × contrôles conformes / contrôles vérifiables (jamais 100 % avec anomalie).
 - **Revalidation sans OCR** des factures déjà en base : `01_backend/maintenance/revalider_steg.py`
   (`--sauvegarde DOSSIER`, simulation par défaut, `--appliquer`).
 - **Stockage** : `factures.document_consensus → financial_report.steg.donnees` (JSONB) ;
@@ -257,7 +261,7 @@ place un badge rouge à côté du champ concerné.
 ```powershell
 cd 05_tests
 $env:PYTHONPATH = "..\01_backend"
-python run_all_tests.py          # 38 tests unitaires (dont 22 sur les factures STEG)
+python run_all_tests.py          # 44 tests unitaires (dont 28 sur les factures STEG)
 python test_phase2_lineage.py    # 9 tests de traçabilité (lineage)
 python test_new_validation.py    # scénarios du FinancialReconciliator
 python test_num_conversion.py    # conversion des nombres

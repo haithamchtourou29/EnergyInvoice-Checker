@@ -1,0 +1,163 @@
+{
+ "ccp": {
+  "cle": null,
+  "code": null,
+  "montant": null,
+  "reference": null,
+  "autorisation": "Autorisation n° 62 du 22/08/1985"
+ },
+ "gaz": {
+  "total": 21.132,
+  "lignes": [
+   {
+    "pu": 0.231,
+    "tva": 19,
+    "libelle": "GM180400154574 GAZ-NATUR",
+    "nb_mois": 6,
+    "compteur": null,
+    "quantite": 72,
+    "puissance": 5,
+    "montant_ht": 16.632,
+    "index_ancien": 491,
+    "index_nouveau": 491,
+    "moyenne_mensuelle": null
+   }
+  ],
+  "redevances": [
+   {
+    "pu": 0.15,
+    "tva": null,
+    "libelle": "GM180400154574 GAZ-NATUR",
+    "nb_mois": 6,
+    "compteur": null,
+    "quantite": null,
+    "puissance": 5,
+    "montant_ht": 4.5,
+    "index_ancien": null,
+    "index_nouveau": null,
+    "moyenne_mensuelle": null
+   }
+  ]
+ },
+ "taxes": {
+  "tva": {
+   "pu": null,
+   "qte": null,
+   "total": 17.091
+  },
+  "total": 25.164,
+  "fte_gaz": {
+   "pu": 11.875,
+   "qte": null,
+   "total": null
+  },
+  "contribution_cl": {
+   "pu": 5,
+   "qte": 432,
+   "total": 2.16
+  },
+  "fte_electricite": {
+   "pu": 5,
+   "qte": null,
+   "total": 1.593
+  },
+  "contribution_rtt": {
+   "pu": null,
+   "qte": null,
+   "total": 4.32
+  }
+ },
+ "entete": {
+  "district": "ARIANA",
+  "reference": "10000 000 1",
+  "client_nom": "CLIENT TEST",
+  "periode_au": "2024-05-03",
+  "periode_du": "2023-11-03",
+  "code_barres": null,
+  "fournisseur": "STEG",
+  "n_depannage": "70000000",
+  "type_facture": "FACTURE INTERMEDIAIRE",
+  "date_emission": null,
+  "client_adresse": "ADRESSE TEST"
+ },
+ "source": "ocr",
+ "montants": {
+  "arrieres": 0.0,
+  "date_limite": "2024-05-27",
+  "montant_total": 139.128,
+  "montant_a_payer": 0.0,
+  "montant_lettres": "ZERO MILLIMES, TTC",
+  "paiements_precedents": -139.11,
+  "date_prochaine_releve": "2024-07-03"
+ },
+ "services": {
+  "total": 0.0,
+  "lignes": [
+   {
+    "tva": null,
+    "libelle": "2024",
+    "mt_echeance": null,
+    "solde_restant": null,
+    "solde_precedent": null,
+    "echeances_restantes": null
+   }
+  ]
+ },
+ "electricite": {
+  "total": 92.832,
+  "lignes": [
+   {
+    "pu": 0.176,
+    "tva": 13,
+    "libelle": "ECLAIRAGE",
+    "nb_mois": 6,
+    "compteur": "02195712141900",
+    "quantite": 432,
+    "puissance": 4,
+    "montant_ht": 76.032,
+    "index_ancien": 2756,
+    "index_nouveau": 2756,
+    "moyenne_mensuelle": null
+   }
+  ],
+  "redevances": [
+   {
+    "pu": 0.7,
+    "tva": 19,
+    "libelle": "ECLAIRAGE",
+    "nb_mois": 6,
+    "compteur": null,
+    "quantite": null,
+    "puissance": 4,
+    "montant_ht": 16.8,
+    "index_ancien": null,
+    "index_nouveau": null,
+    "moyenne_mensuelle": null
+   }
+  ]
+ },
+ "photovoltaique": {
+  "actif": false,
+  "rachat": {
+   "pu": null,
+   "montant": null,
+   "quantite": null
+  },
+  "compteur": null,
+  "injection": {
+   "ancien": null,
+   "nouveau": null,
+   "quantite": null
+  },
+  "soutirage": {
+   "ancien": null,
+   "nouveau": null,
+   "quantite": null
+  },
+  "energie_nette": null,
+  "puissance_kwc": null,
+  "excedent_reporte": null,
+  "report_precedent": null
+ },
+ "total_conso_services": 113.964
+}

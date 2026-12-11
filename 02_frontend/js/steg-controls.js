@@ -43,7 +43,7 @@ function renderStegControls(containerId, steg) {
 
     const rows = steg.controles.map(c => {
         const icon = c.ok === true ? '✅' : (c.ok === false ? '🚨' : '➖');
-        const cls = c.ok === false ? 'steg-fail' : '';
+        const cls = c.ok === false ? 'steg-fail' : (c.ok === null ? 'steg-na' : '');
         return `<tr class="${cls}"><td>${icon}</td><td>${c.libelle}</td><td class="steg-rule">${c.regle}</td>
                 <td class="steg-num">${stegFmt(c.attendu)}</td><td class="steg-num">${stegFmt(c.lu)}</td></tr>`;
     }).join('');

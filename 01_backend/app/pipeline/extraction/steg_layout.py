@@ -23,6 +23,7 @@ from statistics import median
 from typing import Optional
 
 from app.pipeline.extraction.lineage import DocumentLineage, FieldExtractionResult, SourceEvidence
+from app.pipeline.validation.steg_rules import facture_sur_releve
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +68,7 @@ def empty_steg() -> dict:
         "services": {"lignes": [], "total": None},
         "total_conso_services": None,
         "taxes": {"contribution_cl": taxe(), "contribution_rtt": taxe(), "fte_electricite": taxe(),
-                  "fte_gaz": taxe(), "tva": taxe(), "total": None},
+                  "fte_gaz": taxe(), "tva": taxe(), "total": None, "fte_prorata": False},
         "montants": {"montant_total": None, "arrieres": None, "paiements_precedents": None,
                      "montant_a_payer": None, "montant_lettres": None, "date_limite": None,
                      "date_prochaine_releve": None},
@@ -519,6 +520,10 @@ def parse_steg(words: list, source: str) -> dict:
         if (ccp and rev in ccp and "".join(groups) not in ccp) or (not ccp and source.startswith("pdf")):
             e["reference"] = " ".join(reversed(groups))
 
+    # Mention « التناسب » / « الفصل 51 لقانون المالية 2024 » : FTE calculé au prorata des tarifs
+    texte = " ".join(w["text"] for w in L.words)
+    d["taxes"]["fte_prorata"] = "التناسب" in texte or bool(re.search(r"الفصل\s*51", texte))
+
     derive_pv(d)
     return d
 
@@ -604,7 +609,7 @@ def form_controls(d: dict) -> list:
                     tq = [_f(d[sec][kind][j].get("quantite")) for j in tr if _f(d[sec][kind][j].get("quantite")) is not None]
                     if tq:
                         chk(f"{p}.quantite", f"Tranches {lib}", "Σ quantités des tranches = quantité du compteur", sum(tq), q, tol=0)
-                if a is not None and n is not None:
+                if a is not None and n is not None and facture_sur_releve(d["entete"].get("type_facture")):
                     if n < a:
                         out.append({"champ": f"{p}.index_nouveau", "libelle": f"Index {lib}", "regle": "nouveau ≥ ancien",
                                     "attendu": a, "lu": n, "ok": False})
@@ -618,7 +623,9 @@ def form_controls(d: dict) -> list:
                 pu = _f(r.get("pu"))
                 qf = q if kind == "lignes" else _f(redevance_quantite(d, sec, r))
                 if qf is not None and pu is not None:
-                    chk(f"{p}.montant_ht", f"Montant HT {lib}", "HT = qté × P.U.", qf * pu, r.get("montant_ht"))
+                    chk(f"{p}.montant_ht", f"Montant HT {lib}",
+                        "HT = qté × P.U." if kind == "lignes" else "HT = Puissance / Débit × Nbre de mois × P.U.",
+                        qf * pu, r.get("montant_ht"))
         chk(f"{sec}.total", "Total Électricité (11)" if sec == "electricite" else "Total Gaz (12)",
             "Σ montants HT de la section", section_sum(sec), d[sec]["total"])
 
@@ -638,6 +645,8 @@ def form_controls(d: dict) -> list:
     for k, lib in (("contribution_cl", "CL (6)"), ("contribution_rtt", "RTT (7)"), ("fte_electricite", "FTE Élec (8)"),
                    ("fte_gaz", "FTE Gaz (9)")):
         q, pu = _f(tx[k].get("qte")), _f(tx[k].get("pu"))
+        if k.startswith("fte") and tx.get("fte_prorata"):
+            continue   # FTE au prorata : non vérifiable
         if q is not None and pu is not None:
             chk(f"taxes.{k}.total", lib, "Total = Qté × P.U. imprimé (millimes ÷ 1000)", q * pu / 1000, tx[k].get("total"))
     parts = [_f(tx[k].get("total")) for k in ("contribution_cl", "contribution_rtt", "fte_electricite", "fte_gaz", "tva")]
@@ -768,17 +777,24 @@ def quantite_facturee(lignes: list) -> Optional[float]:
     return sum(q) if q else None
 
 
+TVA_REDEVANCE_DEFAUT = 19  # % : colonne TVA vide sur une ligne de redevance fixe
+
+
 def redevance_quantite(d: dict, sec: str, r: dict):
-    """Quantité facturée d'une redevance : mois × puissance (électricité), mois (gaz)."""
+    """Base d'une redevance fixe (électricité ET gaz) : Puissance / Débit × Nbre de mois.
+    Montant HT = Puissance / Débit × Nbre de mois × P.U. (jamais qté × P.U.)."""
     mois = _f(r.get("nb_mois"))
     if mois is None:
         return None
-    if sec == "gaz":
-        return mois
     p = _f(r.get("puissance"))
     if p is None:
-        p = next((_f(l.get("puissance")) for l in d["electricite"]["lignes"] if _f(l.get("puissance")) is not None), None)
-    return mois * p if p is not None else mois
+        p = next((_f(l.get("puissance")) for l in d[sec]["lignes"] if _f(l.get("puissance")) is not None), None)
+    return mois * p if p is not None else None
+
+
+def tva_ligne(l: dict, redevance: bool):
+    t = _f(l.get("tva"))
+    return TVA_REDEVANCE_DEFAUT if t is None and redevance else t
 
 
 def steg_items(d: dict) -> list:
@@ -807,9 +823,9 @@ def to_details(d: dict) -> dict:
     tx, m, e = d["taxes"], d["montants"], d["entete"]
     index, bases = [], []
     for sec in ("electricite", "gaz"):
-        for l in lignes_montant(d[sec]["lignes"]) + d[sec]["redevances"]:
-            if _f(l.get("montant_ht")) is not None and _f(l.get("tva")) is not None:
-                bases.append([_f(l["montant_ht"]), _f(l["tva"])])
+        for l, red in [(l, False) for l in lignes_montant(d[sec]["lignes"])] + [(r, True) for r in d[sec]["redevances"]]:
+            if _f(l.get("montant_ht")) is not None and tva_ligne(l, red) is not None:
+                bases.append([_f(l["montant_ht"]), tva_ligne(l, red)])
     for sec in ("electricite", "gaz"):
         lignes = d[sec]["lignes"]
         for i, _tr in compteur_groupes(lignes):
@@ -836,6 +852,8 @@ def to_details(d: dict) -> dict:
         "total_taxes": tx["total"], "montant_total": m["montant_total"], "arrieres": m["arrieres"],
         "paiements_precedents": m["paiements_precedents"], "montant_a_payer": m["montant_a_payer"],
         "elec_qte": elec_q,
+        "type_facture": e.get("type_facture"),
+        "fte_prorata": bool(tx.get("fte_prorata")),
         "taxes_detail": {k: dict(tx[k]) for k in ("contribution_cl", "contribution_rtt", "fte_electricite", "fte_gaz", "tva")}, "somme_lignes_elec": ssum("electricite"), "somme_lignes_gaz": ssum("gaz"),
         "bases_tva": bases, "index": index,
     }

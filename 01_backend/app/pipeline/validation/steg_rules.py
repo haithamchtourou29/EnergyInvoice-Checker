@@ -52,9 +52,15 @@ def _date(s):
 def check_steg_controls(d: dict) -> list:
     controls = []
 
-    # Index des compteurs
+    # Index des compteurs : seulement sur une FACTURE SUR RELEVE. Une facture intermédiaire ou
+    # estimative n'a pas d'index relevé (quantité estimée) : contrôle non vérifiable.
+    releve = facture_sur_releve(d.get("type_facture"))
     for ix in d.get("index") or []:
-        if ix["nouveau"] < ix["ancien"]:
+        if not releve:
+            controls.append({"code": "STEG_QUANTITE_INDEX", "libelle": f"Quantité {ix['libelle']}",
+                             "regle": f"non vérifiable ({str(d.get('type_facture')).lower()} : index non relevé)",
+                             "attendu": None, "lu": ix["qte"], "ok": None})
+        elif ix["nouveau"] < ix["ancien"]:
             controls.append({"code": "STEG_INDEX_DECROISSANT", "libelle": f"Index {ix['libelle']}",
                              "regle": "nouveau ≥ ancien", "attendu": ix["ancien"], "lu": ix["nouveau"], "ok": False})
         else:
@@ -80,7 +86,13 @@ def check_steg_controls(d: dict) -> list:
                                ("fte_gaz", "STEG_FTE_GAZ", "FTE Gaz (9)")):
         t = det.get(key) or {}
         q, pu = _num(t.get("qte")), _num(t.get("pu"))
-        if q is None and pu is not None and key in ("contribution_cl", "fte_electricite"):
+        if key.startswith("fte") and (d.get("fte_prorata") or q is None):
+            # FTE au prorata ancien / nouveau tarif (art. 51 LF 2024) ou Qté non imprimée
+            if pu is not None or _num(d.get(key)):
+                controls.append({"code": code, "libelle": libelle, "attendu": None, "lu": _num(d.get(key)), "ok": None,
+                                 "regle": "non vérifiable (prorata)" if d.get("fte_prorata") else "non vérifiable (Qté non imprimée, prorata possible)"})
+            continue
+        if q is None and pu is not None and key == "contribution_cl":
             q = _num(d.get("elec_qte"))   # quantité non imprimée : kWh facturés (lignes à P.U. > 0)
         if pu is None:
             continue
@@ -111,6 +123,24 @@ def check_steg_controls(d: dict) -> list:
                          "attendu": None, "lu": f"{d.get('periode_du')} → {d.get('periode_au')} · limite {d.get('date_limite') or '—'}",
                          "ok": ok})
     return controls
+
+
+def facture_sur_releve(type_facture) -> bool:
+    """Le contrôle « qté = nouveau − ancien » ne s'applique qu'à une FACTURE SUR RELEVE
+    (type inconnu : appliqué). INTERMEDIAIRE / ESTIMATIVE : quantité estimée, index non relevé."""
+    t = (type_facture or "").upper()
+    return not t or "RELEVE" in t or not any(m in t for m in ("INTERMEDIAIRE", "ESTIMATI", "FORFAIT"))
+
+
+def score_controle(score, controls: list, generiques_ko: int = 0):
+    """Score affiché : un score d'extraction ne peut pas valoir 100 % avec des anomalies.
+    score × (contrôles conformes / contrôles vérifiables) ; les non vérifiables ne comptent pas."""
+    if score is None:
+        return None
+    ver = [c for c in controls if c.get("ok") is not None]
+    n_ok = sum(1 for c in ver if c["ok"])
+    n_ver = len(ver) + generiques_ko
+    return round(float(score) * n_ok / n_ver, 3) if n_ver else round(float(score), 3)  # colonne NUMERIC(4,3)
 
 
 def failed_as_warnings(controls: list) -> list:
