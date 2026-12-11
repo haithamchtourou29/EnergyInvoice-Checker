@@ -24,8 +24,9 @@ Projet P33 — Projet Web & IA, 2IDSD · Soutenance le 12 décembre 2026
 8. [Jeu de données](#8-jeu-de-données) · [Factures réelles STEG](#factures-réelles-steg)
 9. [Tests](#9-tests)
 10. [Évaluation et résultats](#10-évaluation-et-résultats)
-11. [Structure du dépôt](#11-structure-du-dépôt)
-12. [Documentation complémentaire](#12-documentation-complémentaire)
+11. [Limites connues](#11-limites-connues)
+12. [Structure du dépôt](#12-structure-du-dépôt)
+13. [Documentation complémentaire](#13-documentation-complémentaire)
 
 ---
 
@@ -45,8 +46,10 @@ montants HT, TVA et TTC.
 | Sous-total | `Σ montants des lignes = total HT déclaré` | `INVALID_SUBTOTAL` |
 | Total | `HT + TVA = TTC déclaré` | `INVALID_TOTAL` |
 
-Une facture qui échoue à un contrôle passe au statut `a_verifier`. Les résultats sont stockés dans
-PostgreSQL et consultables via trois interfaces web et une API REST documentée (Swagger).
+Une facture qui échoue à un contrôle passe au statut « À vérifier ». Chaque alerte est affichée en
+français (« La TVA indiquée (17,091 DT) diffère du calcul (16,236 DT), écart de 0,855 DT. ») ; le code
+technique reste disponible en infobulle. Les résultats sont stockés dans PostgreSQL et consultables
+via trois interfaces web et une API REST documentée (Swagger).
 
 **Points clés**
 
@@ -66,6 +69,16 @@ PostgreSQL et consultables via trois interfaces web et une API REST documentée 
 | ![Split-screen](06_docs/captures/split_fac_016_anomalie.png) | ![Dashboard](06_docs/captures/dashboard.png) |
 
 ## 3. Architecture
+
+En bref :
+
+1. Un PDF STEG est lu par sa couche texte (pypdfium2) ; les autres documents sont rendus en image
+   puis lus par PaddleOCR sur CPU.
+2. Les extracteurs reconstituent l'en-tête, les lignes et les totaux (gabarit dédié pour la STEG).
+3. Les contrôles recalculent lignes, sous-total, TVA, TTC et, pour la STEG, les rubriques (6) à (19).
+4. Un score de confiance combine qualité de lecture et contrôles conformes.
+5. Le résultat est enregistré dans PostgreSQL (Neon) et exposé par l'API FastAPI.
+6. Trois pages web l'affichent : import (/ui), tableau de bord, correction côte à côte.
 
 ```mermaid
 flowchart LR
@@ -298,14 +311,29 @@ Rapport généré : `03_data/sample_results/evaluation_report.json`.
 **Synthèse** : 12 factures conformes, 4 à vérifier, score pondéré moyen de 100 %, aucune erreur
 d'extraction, environ 17 s par facture sur CPU.
 
-## 11. Structure du dépôt
+## 11. Limites connues
+
+- **Temps de traitement** : un PDF STEG avec couche texte est lu en moins d'une seconde ; les PDF
+  du jeu de test passent par l'OCR (environ 17 s) ; une photo ou un scan STEG prend **1 à 4 minutes**
+  sur CPU (221 s mesurées).
+- **Texte arabe** : PaddleOCR est utilisé avec le modèle latin. Les mentions en arabe (par exemple
+  « التناسب », FTE au prorata) ne sont lues que dans la couche texte des PDF, pas sur les images.
+  Sur une image, une FTE sans quantité imprimée est donc marquée « non vérifiable ».
+- **Factures intermédiaires / estimatives** : l'index n'est pas relevé, le contrôle
+  « quantité = nouvel index − ancien index » est marqué non vérifiable.
+- **Qualité d'image** : une photo floue, de travers ou mal éclairée fait chuter la lecture des
+  montants ; l'application demande alors de reprendre la photo à plat ou d'importer le PDF.
+- **Gabarit** : la mise en page détaillée n'est reconnue que pour la STEG ; les autres fournisseurs
+  passent par l'extraction générique (en-tête, tableau, totaux).
+
+## 12. Structure du dépôt
 
 ```
 .
 ├── 01_backend/      API FastAPI : routes (app/api), pipeline OCR (app/pipeline),
 │                    services, modèles SQLAlchemy, requirements.txt, constraints.txt
 ├── 02_frontend/     Pages HTML (index.html → /ui, dashboard.html, split_screen.html),
-│                    styles dans css/, scripts dans js/, Chart.js dans assets/
+│                    styles dans css/, scripts dans js/ (format.js : formats et messages), Chart.js
 ├── 03_data/         Générateur, 16 factures, vérité terrain, rapport d'évaluation
 ├── 04_evaluation/   Script de métriques (F1, alertes, baseline regex), benchmarks
 ├── 05_tests/        Tests unitaires et scénarios ciblés
@@ -313,7 +341,7 @@ d'extraction, environ 17 s par facture sur CPU.
 └── README.md
 ```
 
-## 12. Documentation complémentaire
+## 13. Documentation complémentaire
 
 | Document | Contenu |
 |----------|---------|
