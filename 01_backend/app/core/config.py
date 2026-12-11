@@ -1,4 +1,3 @@
-# File: backend/app/core/config.py
 import os
 import warnings
 from dotenv import load_dotenv
@@ -29,7 +28,7 @@ class Settings:
             raise RuntimeError("DATABASE_URL n'est pas définie dans le fichier .env")
         if self.SECRET_KEY == _INSECURE_DEFAULT_KEY and not self.DEBUG:
             warnings.warn(
-                "⚠️  SECRET_KEY utilise la valeur par défaut non sécurisée. "
+                "SECRET_KEY utilise la valeur par défaut non sécurisée. "
                 "Définissez une clé forte dans votre .env (production).",
                 stacklevel=2,
             )

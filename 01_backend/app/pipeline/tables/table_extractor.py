@@ -1,4 +1,3 @@
-# File: backend\app\pipeline\tables\table_extractor.py
 import re
 import pandas as pd
 from typing import List, Dict, Any, Tuple

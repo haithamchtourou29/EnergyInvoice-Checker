@@ -1,4 +1,3 @@
-# File: backend/app/main.py
 """
 Système d'Extraction de Factures — FastAPI Backend [Reload Triggered]
 """
@@ -55,7 +54,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# ── CORS ──────────────────────────────────────────────────────────────────────
+# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -84,7 +83,7 @@ async def global_exception_handler(request: Request, exc: Exception):
         content={"detail": f"{type(exc).__name__}: {exc}\n\nTraceback:\n{tb_str}"},
     )
 
-# ── Routers ───────────────────────────────────────────────────────────────────
+# Routers
 app.include_router(auth.router)
 app.include_router(documents.router)
 app.include_router(export.router)
@@ -122,7 +121,7 @@ async def serve_split_screen():
     return JSONResponse(status_code=404, content={"detail": "Split-Screen non trouvé"})
 
 
-# ── Health check ──────────────────────────────────────────────────────────────
+# Health check
 @app.get("/", tags=["Health"])
 async def root():
     return {

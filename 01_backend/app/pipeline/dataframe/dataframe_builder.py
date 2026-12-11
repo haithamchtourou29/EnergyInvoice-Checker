@@ -1,4 +1,3 @@
-# File: backend\app\pipeline\dataframe\dataframe_builder.py
 import pandas as pd
 
 

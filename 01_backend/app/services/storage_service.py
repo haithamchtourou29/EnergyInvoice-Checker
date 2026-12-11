@@ -1,4 +1,3 @@
-# File: backend/app/services/storage_service.py
 import os
 import uuid
 from pathlib import Path

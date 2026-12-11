@@ -1,4 +1,3 @@
-# File: backend/app/pipeline/engines/engine_router.py
 """
 Routeur central — retourne le pipeline d'extraction PP-OCR.
 Aucune logique métier ici, uniquement du routage strict.

@@ -15,9 +15,7 @@ from typing import Any, Dict, List, Optional
 logger = logging.getLogger(__name__)
 
 
-# ═══════════════════════════════════════════════════════════════════════
 # POIDS PAR CHAMP (total = 100%)
-# ═══════════════════════════════════════════════════════════════════════
 
 FIELD_WEIGHTS = {
     "invoice_number":    0.15,
@@ -42,7 +40,7 @@ class FieldScore:
     weight: float
     raw_score: float        # 0.0 ou 1.0 (présent/absent)
     weighted_score: float   # raw_score × weight
-    status: str             # "✅ FOUND", "❌ MISSING", "⚠️ PARTIAL"
+    status: str             # "FOUND", "MISSING", "PARTIAL"
     value: Any = None
 
 
@@ -91,7 +89,7 @@ class WeightedScorer:
         total_weighted = 0.0
         reasoning: Dict[str, str] = {}
 
-        # ─── Scorer chaque champ scalaire ────────────────────────────────
+        # Scorer chaque champ scalaire
         scalar_fields = {
             "invoice_number": extraction.get("invoice_number"),
             "invoice_date":   extraction.get("invoice_date"),
@@ -110,7 +108,7 @@ class WeightedScorer:
             raw_score = 1.0 if is_present else 0.0
             weighted = raw_score * weight
 
-            status = "✅ FOUND" if is_present else "❌ MISSING"
+            status = "FOUND" if is_present else "MISSING"
             field_scores[field_name] = FieldScore(
                 field_name=field_name,
                 weight=weight,
@@ -122,7 +120,7 @@ class WeightedScorer:
             total_weighted += weighted
             reasoning[field_name] = f"{status} ({weight * 100:.0f}%)"
 
-        # ─── Scorer les items (lignes produits) ──────────────────────────
+        # Scorer les items (lignes produits)
         items = extraction.get("items", [])
         table_data = extraction.get("table", {})
         if not items and isinstance(table_data, dict):
@@ -166,9 +164,9 @@ class WeightedScorer:
         items_weighted = items_quality * items_weight
         total_weighted += items_weighted
 
-        status = "✅ FOUND" if item_count > 0 else "❌ MISSING"
+        status = "FOUND" if item_count > 0 else "MISSING"
         if item_count > 0 and items_precision < 0.5:
-            status = "⚠️ PARTIAL"
+            status = "PARTIAL"
 
         field_scores["items"] = FieldScore(
             field_name="items",
@@ -180,7 +178,7 @@ class WeightedScorer:
         )
         reasoning["items"] = f"{status} | {item_count} lignes, P={items_precision:.0%}, R={items_recall:.0%} ({items_weight * 100:.0f}%)"
 
-        # ─── Bonus validation financière ─────────────────────────────────
+        # Bonus validation financière
         financial_valid = False
         confidence_boost = 0.0
 
@@ -194,19 +192,19 @@ class WeightedScorer:
                 financial_valid = True
                 confidence_boost = FINANCIAL_VALIDATION_BONUS
                 total_weighted += confidence_boost
-                reasoning["financial_validation"] = f"✅ PASSED: {subtotal_num} + {vat_num} ≈ {total_num} (+{FINANCIAL_VALIDATION_BONUS * 100:.0f}%)"
+                reasoning["financial_validation"] = f"PASSED: {subtotal_num} + {vat_num} ≈ {total_num} (+{FINANCIAL_VALIDATION_BONUS * 100:.0f}%)"
             else:
-                reasoning["financial_validation"] = f"❌ FAILED: {subtotal_num} + {vat_num} = {round(expected_total, 2)} ≠ {total_num}"
+                reasoning["financial_validation"] = f"FAILED: {subtotal_num} + {vat_num} = {round(expected_total, 2)} ≠ {total_num}"
         else:
-            reasoning["financial_validation"] = "⚠️ SKIPPED: données insuffisantes"
+            reasoning["financial_validation"] = "SKIPPED: données insuffisantes"
 
-        # ─── Score final ─────────────────────────────────────────────────
+        # Score final
         global_score = min(1.0, total_weighted)
 
         logger.info(
             f"[WEIGHTED-SCORER] Global={global_score:.2%} | "
             f"Items={items_quality:.2%} (P={items_precision:.2%} R={items_recall:.2%}) | "
-            f"Financial={'✅' if financial_valid else '❌'} | "
+            f"Financial={'OK' if financial_valid else 'KO'} | "
             f"Boost={confidence_boost:.2%}"
         )
 
@@ -221,7 +219,7 @@ class WeightedScorer:
             items_recall=round(items_recall, 4),
         )
 
-    # ─── Helpers ─────────────────────────────────────────────────────────
+    # Helpers
 
     def _is_present(self, value) -> bool:
         """Vérifie qu'une valeur est non-nulle et non-vide."""

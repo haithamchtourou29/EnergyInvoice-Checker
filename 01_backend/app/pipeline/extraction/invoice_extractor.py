@@ -9,15 +9,13 @@ Intègre :
 """
 import logging
 import re
-from typing import Optional
 
 from pydantic import BaseModel
 
-from app.pipeline.tables.table_schema import TableSchema
-from app.pipeline.tables.table_service import TableService, get_table_service
+from app.pipeline.tables.table_service import get_table_service
 from app.pipeline.tables.table_classifier import TableClassifier, TableType
 from app.pipeline.extraction.summary_extractor import SummaryExtractor
-from app.pipeline.extraction.lineage import DocumentLineage, FieldExtractionResult, SourceEvidence
+from app.pipeline.extraction.lineage import DocumentLineage, FieldExtractionResult
 
 logger = logging.getLogger(__name__)
 
@@ -70,9 +68,7 @@ class InvoiceExtractor:
                 extraction_status="INFERRED"
             )
 
-        # ═════════════════════════════════════════════════════════════
         # CLASSIFICATION DES TABLEAUX
-        # ═════════════════════════════════════════════════════════════
         rows = table_data.rows if table_data else []
         product_rows = []
         vat_table_rows = []
@@ -119,9 +115,7 @@ class InvoiceExtractor:
                 elif hasattr(row, "model_dump"):
                     product_rows.append(row.model_dump())
 
-        # ═════════════════════════════════════════════════════════════
         # BUILD LINE ITEMS LINEAGE (seulement les PRODUCT rows)
-        # ═════════════════════════════════════════════════════════════
         lineage_items = []
         for row_dict in product_rows:
             item_lineage = {}
@@ -129,11 +123,9 @@ class InvoiceExtractor:
                 item_lineage[str(k)] = make_field(v)
             lineage_items.append(item_lineage)
 
-        # ═════════════════════════════════════════════════════════════
         # EXTRACTION SUMMARY (subtotal, vat, vat_rate, total)
         # Phase 1 : SummaryExtractor spécialisé (DataFrame OCR)
         # Phase 2 : Regex fallback sur le texte brut
-        # ═════════════════════════════════════════════════════════════
         summary_data = self.summary_extractor.extract(df, image_path=image_path)
 
         subtotal_val = None
@@ -211,9 +203,7 @@ class InvoiceExtractor:
             except (ValueError, TypeError):
                 pass
 
-        # ═════════════════════════════════════════════════════════════
         # FINANCIAL RECONCILIATION REPORT (Items vs Summary)
-        # ═════════════════════════════════════════════════════════════
         subtotal_summary_num = float(subtotal_val) if subtotal_val is not None else None
         items_subtotal_num = calc_subtotal_from_items if calc_subtotal_from_items > 0 else None
 
@@ -251,9 +241,7 @@ class InvoiceExtractor:
             items=lineage_items
         )
 
-    # ═══════════════════════════════════════════════════════════════════
     # EXTRACTEURS DE CHAMPS (regex multilingues enrichis)
-    # ═══════════════════════════════════════════════════════════════════
 
     def extract_invoice_number(self, text):
         patterns = [
@@ -393,9 +381,7 @@ class InvoiceExtractor:
                 return m.group(1).strip()
         return None
 
-    # ═══════════════════════════════════════════════════════════════════
     # EXTRACTEURS SELLER / CLIENT (positionnels)
-    # ═══════════════════════════════════════════════════════════════════
 
     def get_x_coord(self, bbox):
         if bbox is None:

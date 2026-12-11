@@ -1,4 +1,3 @@
-# File: backend\app\pipeline\tables\table_schema.py
 from pydantic import BaseModel, RootModel, model_validator
 from typing import List, Dict, Any
 

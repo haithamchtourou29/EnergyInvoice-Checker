@@ -1,4 +1,3 @@
-# File: backend/app/pipeline/pdf_converter.py
 """
 Module de conversion PDF → Image haute fidélité.
 
@@ -29,7 +28,7 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-# ── Constantes configurables via .env ─────────────────────────────────────────
+# Constantes configurables via .env
 _DPI: int = int(os.getenv("PDF_DPI", "300"))
 _MAX_PAGES: int = int(os.getenv("PDF_MAX_PAGES", "1"))
 _POPPLER_PATH: Optional[str] = os.getenv("POPPLER_PATH", None) or None

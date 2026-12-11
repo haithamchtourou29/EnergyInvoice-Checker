@@ -10,7 +10,7 @@ from app.pipeline.tables.ppocr_table_extractor import PPOCRTableExtractor
 
 logger = logging.getLogger(__name__)
 
-# ── Singleton TableService ───────────────────────────────────────────────────
+# Singleton TableService
 _INSTANCE: Optional["TableService"] = None
 _LOCK = threading.Lock()
 

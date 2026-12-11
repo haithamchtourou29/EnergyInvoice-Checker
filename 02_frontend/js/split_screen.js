@@ -1,4 +1,4 @@
-// Logique de split_screen.html
+// Split-screen : aperçu du document et formulaire de correction.
 
 let currentZoom = 1.0;
 let currentDocId = null;
@@ -92,7 +92,7 @@ function checkDiscrepancy() {
     }
 }
 
-// Live Financial Recalculation Engine from table rows
+// Recalcul des totaux à partir des lignes du tableau
 function recalcTotals() {
     const rows = document.querySelectorAll('#itemsTableBody tr');
     let sumHT = 0;
@@ -327,7 +327,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             }
         }
     } catch (e) {
-        // Fallback demo si serveur non joignable
+        // Serveur injoignable : on reste sur l'exemple de démo
     }
     if (targetDocId) {
         await loadRealDocument(targetDocId);

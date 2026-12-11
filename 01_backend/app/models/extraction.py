@@ -1,4 +1,3 @@
-# File: backend/app/models/extraction.py
 from sqlalchemy import Integer, Text, Numeric, Boolean, ForeignKey, func, TIMESTAMP
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import JSONB

@@ -1,4 +1,3 @@
-# File: backend/app/pipeline/ocr/paddle_engine.py
 """
 Moteur OCR unifie : remote Kaggle GPU (prioritaire) ou local CPU (fallback).
 Le mode est determine par la variable d'env KAGGLE_OCR_URL.
@@ -15,7 +14,7 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-# ── Cache OCR par hash image (partage entre mode local et remote) ────────────
+# Cache OCR par hash image (partage entre mode local et remote)
 _OCR_CACHE: dict[str, list] = {}
 _OCR_CACHE_MAX = 50
 _CACHE_LOCK = threading.Lock()
@@ -48,9 +47,7 @@ def is_remote_mode() -> bool:
     return bool(url)
 
 
-# ══════════════════════════════════════════════════════════════════════════════
 # MODE REMOTE (Kaggle GPU) — prioritaire
-# ══════════════════════════════════════════════════════════════════════════════
 
 async def extract_remote(image_path: str) -> list[dict]:
     """
@@ -85,9 +82,7 @@ async def extract_remote(image_path: str) -> list[dict]:
     return rows
 
 
-# ══════════════════════════════════════════════════════════════════════════════
 # MODE LOCAL (CPU fallback) — utilise quand KAGGLE_OCR_URL n'est pas defini
-# ══════════════════════════════════════════════════════════════════════════════
 
 _LOCAL_LOCK = threading.Lock()
 _LOCAL_INSTANCE = None
@@ -172,7 +167,7 @@ class PaddleOCREngine:
             logger.warning(f"Erreur chargement image cv2: {e}")
             img_input = str(Path(image_path).resolve())
 
-        # ── Pre-scale image to max 1600px (major speed gain on CPU) ─────────
+        # Pre-scale image to max 1600px (major speed gain on CPU)
         MAX_DIM = 1600
         if img_input is not None and not isinstance(img_input, str):
             h, w = img_input.shape[:2]

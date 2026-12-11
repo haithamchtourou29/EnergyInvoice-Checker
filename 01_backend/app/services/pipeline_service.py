@@ -1,4 +1,3 @@
-# File: backend/app/services/pipeline_service.py
 """
 Service intermédiaire : orchestre le pipeline via EngineRouter.
 Délègue au pipeline PP-OCR (PPOCRPipeline).
@@ -77,22 +76,22 @@ async def process_document(
     """
     start_total = time.perf_counter()
 
-    # ── Écriture fichier sur disque ─────────────────────────────────────
+    # Écriture fichier sur disque
     tmp_path = Path(image_path)
     if not tmp_path.exists():
         tmp_path.parent.mkdir(parents=True, exist_ok=True)
         tmp_path.write_bytes(image_bytes)
 
-    # ── Sélection et exécution du pipeline ─────────────────────────────
+    # Sélection et exécution du pipeline
     pipeline = EngineRouter.get_pipeline(extractor_type)
     result: ExtractionResult = await pipeline.run(str(tmp_path), image_bytes)
 
     elapsed = round(time.perf_counter() - start_total, 2)
 
-    # ── Log traçabilité ─────────────────────────────────────────────────
+    # Log traçabilité
     _log_result(result, elapsed)
 
-    # ── Persistance DB ──────────────────────────────────────────────────
+    # Persistance DB
     from app.core.database import AsyncSessionLocal
 
     async with AsyncSessionLocal() as fresh_db:
@@ -148,7 +147,7 @@ async def process_document(
             print(f"{'!'*60}\n", flush=True)
             raise
 
-        # ── Persistance des lignes produits ─────────────────────────────
+        # Persistance des lignes produits
         for idx, row in enumerate(result.items):
             # row est un dict {col: FieldExtractionResult}
             def get_cell(r, *keywords):

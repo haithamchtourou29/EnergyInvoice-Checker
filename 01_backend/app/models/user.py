@@ -1,4 +1,3 @@
-# File: backend/app/models/user.py
 from sqlalchemy import Integer, Text, func, TIMESTAMP
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base

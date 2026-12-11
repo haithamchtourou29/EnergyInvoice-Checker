@@ -1,4 +1,3 @@
-# File: 05_tests/test_validation.py
 import sys
 import io
 import os
@@ -16,9 +15,7 @@ from app.pipeline.ocr.paddle_engine import PaddleOCREngine
 from app.pipeline.dataframe.dataframe_builder import DataFrameBuilder
 from app.pipeline.extraction.invoice_extractor import InvoiceExtractor
 
-# =============================================================================
 # TEST 1 : Facture classique avec erreurs (Francais/Anglais)
-# =============================================================================
 print("=" * 60)
 print("TEST 1 : Facture avec erreurs de calcul et TVA")
 print("=" * 60)
@@ -78,9 +75,7 @@ for i, row in enumerate(result_fr["table"]["rows"], 1):
     print(f"  Ligne {i}: {row.get('Description')} | Amount: {row.get('Amount')} | Tax: {row.get('Tax')}")
 
 
-# =============================================================================
 # TEST 2 : Facture en Arabe avec colonnes arabes
-# =============================================================================
 print("\n" + "=" * 60)
 print("TEST 2 : Facture Arabe avec colonnes en arabe")
 print("=" * 60)
@@ -131,9 +126,7 @@ for i, row in enumerate(result_ar["table"]["rows"], 1):
     print(f"  Ligne {i}: {desc} | Montant corrige: {amount}")
 
 
-# =============================================================================
 # TEST 3 : Vraie image de facture via PaddleOCR + FinancialReconciliator
-# =============================================================================
 print("\n" + "=" * 60)
 print("TEST 3 : Vraie image via PaddleOCR -> Reconciliation")
 print("=" * 60)

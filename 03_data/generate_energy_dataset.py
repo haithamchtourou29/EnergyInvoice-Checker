@@ -23,7 +23,7 @@ OUT_DIR = BASE_DIR / "energy_invoices"
 GT_PATH = BASE_DIR / "ground_truth" / "ground_truth.json"
 
 INVOICES = [
-    # ── 1..8 : PDF Vectoriels (ReportLab) ─────────────────────────────────────
+    # 1..8 : PDF Vectoriels (ReportLab)
     {
         "file": "fac_001_steg_vec.pdf",
         "kind": "vector",
@@ -185,7 +185,7 @@ INVOICES = [
         "is_coherent": False,
         "note": "ANOMALIE SOUS-TOTAL : somme des lignes = 240.00 mais HT declare = 265.00",
     },
-    # ── 9..16 : PDF Scannes / Images (Pillow -> PDF) ──────────────────────────
+    # 9..16 : PDF Scannes / Images (Pillow -> PDF)
     {
         "file": "fac_009_steg_scan.pdf",
         "kind": "scan",

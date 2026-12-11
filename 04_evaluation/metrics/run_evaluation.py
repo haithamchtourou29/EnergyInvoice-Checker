@@ -26,9 +26,7 @@ import requests
 from pathlib import Path
 from typing import Optional
 
-# =============================================================================
 #  CONFIGURATION
-# =============================================================================
 API_BASE_URL  = os.getenv("EVAL_API_URL", "http://127.0.0.1:8000")
 DATA_DIR      = Path(__file__).parent.parent.parent / "03_data"
 INVOICES_DIR  = DATA_DIR / "energy_invoices"
@@ -37,9 +35,7 @@ RESULTS_DIR   = DATA_DIR / "sample_results"
 TOLERANCE_EUR = 0.05   # Tolerance d'erreur sur les montants (+-0.05 euros)
 
 
-# =============================================================================
 #  HELPERS
-# =============================================================================
 
 def load_ground_truth() -> list:
     """Charge la verite terrain depuis ground_truth.json."""
@@ -158,9 +154,7 @@ def compute_f1(tp: int, fp: int, fn: int) -> tuple:
     return round(precision, 4), round(recall, 4), round(f1, 4)
 
 
-# =============================================================================
 #  EVALUATION PRINCIPALE
-# =============================================================================
 
 def run_evaluation():
     print("\n" + "="*65)
@@ -191,7 +185,7 @@ def run_evaluation():
             failed.append({"file": pdf_name, "reason": "introuvable"})
             continue
 
-        # --- Notre modele via API ---
+        # Notre modele via API
         api_result = upload_and_extract(pdf_path)
         if not api_result:
             failed.append({"file": pdf_name, "reason": "echec API / timeout"})
@@ -220,7 +214,7 @@ def run_evaluation():
         alert_raised  = has_fin_warning or fin_report_invalid or direct_mismatch
         true_coherent = entry.get("is_coherent", True)
 
-        # --- Baseline regex ---
+        # Baseline regex
         baseline = run_baseline_regex(pdf_path)
 
         row = {"file": pdf_name, "fields": {}, "alert_status": ""}
@@ -252,7 +246,7 @@ def run_evaluation():
             print(f"    {f:20s}: verite={gt_val:<10} notre={str(ext_val):<10} baseline={str(base_val):<10} [{match_symbol}]")
             row["fields"][f] = {"gt": gt_val, "extracted": ext_val, "baseline": base_val, "match": is_match(ext_val, gt_val)}
 
-        # --- Alertes financieres ---
+        # Alertes financieres
         if   not true_coherent and alert_raised:     a_tp += 1; a_status = "Alerte correcte (TP)"
         elif not true_coherent and not alert_raised: a_fn += 1; a_status = "Alerte manquee (FN)"
         elif true_coherent and alert_raised:         a_fp += 1; a_status = "Fausse alerte (FP)"
@@ -261,9 +255,7 @@ def run_evaluation():
         row["alert_status"] = a_status
         details.append(row)
 
-    # =========================================================================
     #  RAPPORT FINAL
-    # =========================================================================
     print("="*65)
     print("  RESULTATS FINAUX")
     print("="*65)

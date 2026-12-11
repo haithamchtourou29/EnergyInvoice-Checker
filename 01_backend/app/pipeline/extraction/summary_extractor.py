@@ -18,9 +18,7 @@ from typing import Any, Dict, List, Optional, Tuple
 logger = logging.getLogger(__name__)
 
 
-# ═══════════════════════════════════════════════════════════════════════
 # STRUCTURES DE DONNÉES
-# ═══════════════════════════════════════════════════════════════════════
 
 @dataclass
 class SummaryData:
@@ -35,9 +33,7 @@ class SummaryData:
     raw_pairs: Dict[str, str] = field(default_factory=dict)  # label → valeur brute
 
 
-# ═══════════════════════════════════════════════════════════════════════
 # DICTIONNAIRES MULTILINGUES
-# ═══════════════════════════════════════════════════════════════════════
 
 # Ancres qui signalent le début d'un bloc SUMMARY
 SUMMARY_ANCHORS = {
@@ -134,9 +130,7 @@ ALL_TOTAL_KW = _flatten_keywords(TOTAL_KEYWORDS)
 ALL_SUMMARY_ANCHORS = _flatten_keywords(SUMMARY_ANCHORS)
 
 
-# ═══════════════════════════════════════════════════════════════════════
 # EXTRACTEUR PRINCIPAL
-# ═══════════════════════════════════════════════════════════════════════
 
 class SummaryExtractor:
     """
@@ -196,9 +190,7 @@ class SummaryExtractor:
         logger.warning("[SUMMARY] Aucun bloc Summary détecté")
         return SummaryData(detection_confidence=0.0)
 
-    # ───────────────────────────────────────────────────────────────────
     # Construction des lignes structurées
-    # ───────────────────────────────────────────────────────────────────
 
     def _build_lines(self, df) -> List[Dict[str, Any]]:
         """
@@ -298,9 +290,7 @@ class SummaryExtractor:
         except Exception:
             return None
 
-    # ───────────────────────────────────────────────────────────────────
     # Phase 1 : Extraction via ancre SUMMARY
-    # ───────────────────────────────────────────────────────────────────
 
     def _extract_from_anchor(self, lines: List[Dict]) -> Optional[SummaryData]:
         """Cherche une ligne ancre (SUMMARY/TOTALS/etc.) et scanne les voisines."""
@@ -334,18 +324,14 @@ class SummaryExtractor:
 
         return self._parse_summary_lines(nearby_lines, source_region="BOTTOM")
 
-    # ───────────────────────────────────────────────────────────────────
     # Phase 2 : Scan global
-    # ───────────────────────────────────────────────────────────────────
 
     def _extract_from_full_scan(self, lines: List[Dict]) -> Optional[SummaryData]:
         """Scanne TOUTES les lignes pour trouver des paires label:montant."""
         logger.info("[SUMMARY] SUMMARY TABLE FOUND via full document scan")
         return self._parse_summary_lines(lines, source_region="FULL_DOCUMENT")
 
-    # ───────────────────────────────────────────────────────────────────
     # Parseur de lignes Summary
-    # ───────────────────────────────────────────────────────────────────
 
     def _parse_summary_lines(self, lines: List[Dict], source_region: str) -> Optional[SummaryData]:
         """
@@ -369,7 +355,7 @@ class SummaryExtractor:
         combined_text = " ".join(l["text"] for l in lines)
         currency = self._detect_currency(combined_text)
 
-        # ── PASSE 0 : PRÉ-SCAN PRIORITAIRE pour triplet N1+N2=N3 ─────────────
+        # PASSE 0 : PRÉ-SCAN PRIORITAIRE pour triplet N1+N2=N3
         pre_scan_rate = None
         for line in lines:
             text = line["text"]
@@ -401,7 +387,7 @@ class SummaryExtractor:
             # Triple détecté → pas besoin de la passe label
             vat_rate = pre_scan_rate
         else:
-            # ── PASSE 1 : EXTRACTION LABEL:MONTANT ───────────────────────────
+            # PASSE 1 : EXTRACTION LABEL:MONTANT
             for idx, line in enumerate(lines):
                 text = line["text"]
                 text_lower = text.lower().strip()
@@ -445,7 +431,7 @@ class SummaryExtractor:
                     if self._classify_label(text_lower) in ("vat", "vat_rate"):
                         vat_rate = rate
 
-        # ── PASSE 2 : RECONSTITUTION MATHÉMATIQUE ────────────────────────────
+        # PASSE 2 : RECONSTITUTION MATHÉMATIQUE
         if subtotal is not None and total is not None and vat_amount is None:
             vat_amount = round(total - subtotal, 2)
             if vat_amount < 0:
@@ -486,9 +472,7 @@ class SummaryExtractor:
             raw_pairs=raw_pairs,
         )
 
-    # ───────────────────────────────────────────────────────────────────
     # Classification du label d'une ligne
-    # ───────────────────────────────────────────────────────────────────
 
     def _classify_label(self, text_lower: str) -> Optional[str]:
         """
@@ -525,9 +509,7 @@ class SummaryExtractor:
 
         return None
 
-    # ───────────────────────────────────────────────────────────────────
     # Extraction montant et taux
-    # ───────────────────────────────────────────────────────────────────
 
     def _extract_amount(self, text: str) -> Optional[float]:
         """Extrait un montant décimal d'un texte (supporte FR et EN)."""

@@ -1,5 +1,4 @@
 import re
-from typing import Dict, Any, List
 from app.pipeline.extraction.lineage import FieldExtractionResult, DocumentLineage
 
 class SourceVerifier:

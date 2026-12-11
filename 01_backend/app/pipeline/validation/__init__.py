@@ -1,11 +1,8 @@
 import re
-import math
-from typing import Any, Dict, List, Tuple, Optional
+from typing import Any, Dict, List, Optional
 from dataclasses import dataclass, asdict
 
-# =================================================================
 # CORRESPONDANCE EN-TÊTE DE COLONNE / MOT-CLÉ
-# =================================================================
 
 def header_matches(header: str, keyword: str) -> bool:
     """Vrai si l'en-tête de colonne contient le mot-clé.
@@ -21,9 +18,7 @@ def header_matches(header: str, keyword: str) -> bool:
     return re.search(rf"(?<![a-zà-ÿ]){re.escape(kw)}(?![a-zà-ÿ])", h) is not None
 
 
-# =================================================================
 # STRUCTURES DE DONNEES
-# =================================================================
 
 @dataclass
 class ValidationMetrics:
@@ -50,10 +45,8 @@ class ValidationReport:
 
 
 class FinancialReconciliator:
-    # =========================================================================
     # MOTS-CLES MULTILINGUES pour la recherche dynamique de colonnes
     # Français, Anglais et Arabe
-    # =========================================================================
     QTY_KEYWORDS = ["qty", "quant", "qte", "الكمية", "عدد"]
     PRICE_KEYWORDS = [
         "unit price", "prix unitaire", "u. price", "pu", "p.u",
@@ -117,9 +110,7 @@ class FinancialReconciliator:
         reconciled_data = invoice_data.copy()
         issues: List[ValidationIssue] = []
 
-        # =====================================================
         # 1. EVALUATION COMPLETENESS (Champs d'en-tete)
-        # =====================================================
         completeness_penalties = 0.0
 
         for field in self.CRITICAL_FIELDS:
@@ -155,9 +146,7 @@ class FinancialReconciliator:
         reconciled_data["total"] = total
         reconciled_data["grand_total"] = grand_total
 
-        # =====================================================
         # 2. EVALUATION DES LIGNES (Completeness + Financial)
-        # =====================================================
         table = invoice_data.get("table", {})
         rows = table.get("rows", []) if isinstance(table, dict) else []
 
@@ -221,9 +210,7 @@ class FinancialReconciliator:
         if isinstance(table, dict):
             reconciled_data["table"]["rows"] = reconciled_rows
 
-        # =====================================================
         # 3. EVALUATION FINANCIAL GLOBALE (Sous-total & Total)
-        # =====================================================
         # Max 60 points pour l'evaluation globale (30 subtotal, 30 total)
         
         # Validation Subtotal
@@ -245,9 +232,7 @@ class FinancialReconciliator:
                 financial_penalties += 30.0
                 issues.append(ValidationIssue("CRITICAL", "INVALID_TOTAL", "total", None, f"Total declare ({final_target}) != Sous-total + Taxes - Remises ({round(expected_total,2)})"))
 
-        # =====================================================
         # 4. CALCUL DES SCORES FINAUX (WEIGHTED SCORER V2)
-        # =====================================================
         from app.pipeline.validation.weighted_scorer import WeightedScorer
         weighted_scorer = WeightedScorer(tolerance=self.tolerance)
         weighted_res = weighted_scorer.compute(invoice_data)
@@ -280,9 +265,7 @@ class FinancialReconciliator:
             issues=issues
         )
 
-        # =====================================================
         # 5. INTEGRATION ET CONFORMITE JSON STRICTE
-        # =====================================================
         reconciled_data["confidence_score"] = round(weighted_res.global_score, 4)
         reconciled_data["weighted_score_details"] = {
             "global_score": weighted_res.global_score,

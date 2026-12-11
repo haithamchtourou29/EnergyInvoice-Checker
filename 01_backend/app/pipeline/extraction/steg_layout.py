@@ -1,4 +1,3 @@
-# File: backend/app/pipeline/extraction/steg_layout.py
 """
 Analyse positionnelle de la facture STEG → `donnees_steg` (tous les champs de la facture).
 
@@ -43,9 +42,7 @@ def pv_config() -> dict:
                 "rachat": ["RACHAT"]}
 
 
-# ═══════════════════════════════════════════════════════════════════════
 # Schéma canonique
-# ═══════════════════════════════════════════════════════════════════════
 def empty_line() -> dict:
     return {"libelle": None, "compteur": None, "puissance": None, "nb_mois": None, "index_ancien": None,
             "index_nouveau": None, "quantite": None, "moyenne_mensuelle": None, "pu": None,
@@ -77,9 +74,7 @@ def empty_steg() -> dict:
     }
 
 
-# ═══════════════════════════════════════════════════════════════════════
 # Sources → mots positionnés
-# ═══════════════════════════════════════════════════════════════════════
 def read_pdf_words(path: str) -> list:
     """Mots positionnés depuis la couche texte : segments de texte pdfium fusionnés par ligne.
 
@@ -146,9 +141,7 @@ def looks_like_steg(words: list) -> bool:
     return bool(re.search(r"Consommation\s*&?\s*Services", t, re.I)) and bool(re.search(r"MONTANT\s+TOTAL", t, re.I))
 
 
-# ═══════════════════════════════════════════════════════════════════════
 # Mise en page
-# ═══════════════════════════════════════════════════════════════════════
 def _cluster(items: list, tol: float) -> list:
     lines, cur, ref = [], [], None
     for w in sorted(items, key=lambda w: w["yc"]):
@@ -235,9 +228,7 @@ class Layout:
         return _num(best["text"])
 
 
-# ═══════════════════════════════════════════════════════════════════════
 # Tableau Consommation & Services
-# ═══════════════════════════════════════════════════════════════════════
 _COLS = [
     ("tva", r"^T?VA\(?%?\)?$|^TVA"), ("montant_ht", r"^Montant"), ("pu", r"^P\.U\.?|^PU$"),
     ("moyenne_mensuelle", r"^Moyenne$|^Mensuelle$"), ("quantite", r"^Quantit"), ("index_nouveau", r"^Nouveau$"),
@@ -370,9 +361,7 @@ def _taxes(L, y_start, y_end, x_label_min) -> dict:
     return t
 
 
-# ═══════════════════════════════════════════════════════════════════════
 # Analyse complète
-# ═══════════════════════════════════════════════════════════════════════
 def parse_steg(words: list, source: str) -> dict:
     L = Layout(words)
     d = empty_steg()
@@ -381,7 +370,7 @@ def parse_steg(words: list, source: str) -> dict:
     conso = L.word(r"^CONSOMMAT")
     y_conso = conso["yc"] if conso else L.h * 40
 
-    # ── En-tête ──────────────────────────────────────────────────────
+    # En-tête
     ref = L.find(r"R[ée]f[ée]rence", y_max=y_conso)
     if ref:
         lab = next(w for w in ref if re.search(r"R[ée]f[ée]rence", w["text"], re.I))
@@ -423,7 +412,7 @@ def parse_steg(words: list, source: str) -> dict:
             rest = [first.split(",", 1)[1].strip()] if "," in first else []
             e["client_adresse"] = ", ".join(rest + client[1:]) or None
 
-    # ── Tableau Consommation & Services ──────────────────────────────
+    # Tableau Consommation & Services
     lab_conso = L.find(r"Total\s+Consommation|Consommation\s*&\s*Services$", y_min=y_conso + L.h)
     y_tconso = lab_conso[0]["yc"] if lab_conso else L.h * 1e4
     cols, head_bottom = _table_columns(L, y_tconso)
@@ -446,7 +435,7 @@ def parse_steg(words: list, source: str) -> dict:
     if lab_conso:
         d["total_conso_services"] = L.number_left_of(first(lab_conso))
 
-    # ── Montants (16)–(19) ───────────────────────────────────────────
+    # Montants (16)–(19)
     y0 = y_tconso
     m_ = d["montants"]
     mt = L.word(r"^MONTANT$", y_min=y0)
@@ -465,7 +454,7 @@ def parse_steg(words: list, source: str) -> dict:
                 and w["xc"] < L.W * 0.65 and re.fullmatch(r"[A-ZÉÈ][A-ZÉÈ,\-]*", w["text"])]
         m_["montant_lettres"] = " ".join(w["text"] for w in zone if w["text"] not in ("MONTANT", "TOTAL")) or None
 
-    # ── Taxes (6)–(15) ───────────────────────────────────────────────
+    # Taxes (6)–(15)
     tt_line = L.find(r"TOTAL\s+TAXES|\(15\)", y_min=y0, x_min=L.W * 0.4)
     tt = tt_line[0] if tt_line else None
     if taxes_head:
@@ -477,7 +466,7 @@ def parse_steg(words: list, source: str) -> dict:
             nums = L.numbers(tt["yc"] - L.h * 0.9, tt["yc"] + L.h * 0.9, x_min=x_mid, x_max=x_label)
             d["taxes"]["total"] = _num(max(nums, key=lambda w: w["xc"])["text"]) if nums else None
 
-    # ── Dates (limite de paiement, prochaine relève) ─────────────────
+    # Dates (limite de paiement, prochaine relève)
     ccp_lbl = L.find(r"\bCode\b.*\bMontant\b|\bCl[ée]$", y_min=y0)
     y_ccp = ccp_lbl[0]["yc"] if ccp_lbl else 1e9
     y_dates = lab19["yc"] - L.h * 2.5 if lab19 else (tt["yc"] if tt else y0)
@@ -493,7 +482,7 @@ def parse_steg(words: list, source: str) -> dict:
     if len(ds) > 1:
         m_["date_prochaine_releve"] = ds[1][1]
 
-    # ── Bulletin CCP ─────────────────────────────────────────────────
+    # Bulletin CCP
     if ccp_lbl:
         labels = {}
         for k, p in (("code", r"^Code$"), ("montant", r"^Montant$"), ("reference", r"^R[ée]f[ée]rence$"), ("cle", r"^Cl[ée]$")):
@@ -561,9 +550,7 @@ def derive_pv(d: dict) -> None:
         pv["excedent_reporte"] = abs(brut) if brut < 0 else 0
 
 
-# ═══════════════════════════════════════════════════════════════════════
 # Contrôles champ par champ (mêmes règles que le formulaire /split-screen)
-# ═══════════════════════════════════════════════════════════════════════
 TOL = 0.01
 
 
@@ -713,9 +700,7 @@ def redundant_control(c: dict, codes: set) -> bool:
         "STEG_QUANTITE_INDEX" in codes or "STEG_INDEX_DECROISSANT" in codes)
 
 
-# ═══════════════════════════════════════════════════════════════════════
 # Passerelles vers le reste du pipeline
-# ═══════════════════════════════════════════════════════════════════════
 _TRANCHE_RE = re.compile(r"^TRANCHE\s*\d*$", re.I)
 
 

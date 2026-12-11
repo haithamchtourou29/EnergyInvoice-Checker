@@ -1,4 +1,3 @@
-# File: backend/app/core/database.py
 # Connexion à Neon PostgreSQL via SQLAlchemy (async)
 
 import os

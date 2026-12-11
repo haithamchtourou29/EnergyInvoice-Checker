@@ -29,7 +29,7 @@ to_delete = []
 with sync_playwright() as p:
     br = p.chromium.launch(channel="msedge")
     try:
-        # ════════ /ui : mode démo ════════
+        # /ui : mode démo
         ctx = br.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
         pg = ctx.new_page(); watch(pg, "/ui guest")
         pg.goto(f"{B}/ui"); pg.wait_for_load_state("networkidle")
@@ -42,7 +42,7 @@ with sync_playwright() as p:
               pg.locator("#cardPPOCR").get_attribute("class"))
         ctx.close()
 
-        # ════════ /ui : login JWT + uploads (supprimés ensuite) ════════
+        # /ui : login JWT + uploads (supprimés ensuite)
         ctx = br.new_context(viewport={"width": 1440, "height": 1000}, accept_downloads=True)
         pg = ctx.new_page(); watch(pg, "/ui jwt")
         pg.goto(f"{B}/ui"); pg.wait_for_load_state("networkidle")
@@ -54,7 +54,7 @@ with sync_playwright() as p:
         pg.wait_for_selector("#resultsBlock", state="visible", timeout=240000)
         pg.wait_for_function("document.getElementById('invSeller').innerText !== '-'", timeout=10000)
         vals = [pg.locator(s).inner_text() for s in ("#invSeller", "#invSubtotal", "#invTax", "#invTotal")]
-        check("/ui fac_001 : STEG 120.00 / 22.80 / 142.80", vals == ["STEG", "120.00", "22.80", "142.80"], vals)
+        check("/ui fac_001 : STEG 120,000 / 22,800 / 142,800 DT", vals == ["STEG", "120,000 DT", "22,800 DT", "142,800 DT"], vals)
         nrows = pg.locator("#tableBody tr").count()
         check("/ui fac_001 : 2 lignes", nrows == 2, nrows)
         box = pg.locator("#anomalyAlertBox")
@@ -74,7 +74,8 @@ with sync_playwright() as p:
         pg.wait_for_function("document.getElementById('openSplitBtn').href.indexOf('doc_id=%d') === -1 && document.getElementById('resultsBlock').style.display !== 'none' && document.getElementById('invSeller').innerText === 'EDF'" % to_delete[-1], timeout=240000)
         box = pg.locator("#anomalyAlertBox")
         txt = box.inner_text()
-        check("/ui fac_004 : panneau rouge #anomalyAlertBox.warn avec CRITICAL", "warn" in box.get_attribute("class").split() and "CRITICAL" in txt, txt.replace("\n", " | ")[:200])
+        codes = [li.get_attribute("title") or "" for li in box.locator("li").all()]
+        check("/ui fac_004 : panneau rouge #anomalyAlertBox.warn avec alerte INVALID_TOTAL en infobulle", "warn" in box.get_attribute("class").split() and any(c.startswith("INVALID_TOTAL") for c in codes), txt.replace("\n", " | ")[:200])
         m = re.search(r"doc_id=(\d+)", pg.locator("#openSplitBtn").get_attribute("href") or "")
         if m: to_delete.append(int(m.group(1)))
         pg.screenshot(path=os.path.join(SHOTS, "ui_fac004_anomalie.png"), full_page=True)
@@ -84,7 +85,7 @@ with sync_playwright() as p:
             sc = requests.delete(f"{B}/documents/{did}", headers=H).status_code
             check(f"nettoyage upload /ui doc {did} -> 204", sc == 204, sc)
 
-    # ════════ /dashboard (mode démo) ════════
+    # /dashboard (mode démo)
     ctx = br.new_context(viewport={"width": 1440, "height": 1100})
     pg = ctx.new_page(); watch(pg, "/dashboard")
     pg.goto(f"{B}/dashboard"); pg.wait_for_load_state("networkidle")
@@ -97,17 +98,17 @@ with sync_playwright() as p:
     check("/dashboard Chart.js monthlyChart + supplierChart rendus", charts == [True, True], charts)
     check("/dashboard Chart.js chargé en local (/static/assets)", pg.evaluate("[...document.scripts].some(s => s.src.endsWith('/static/assets/chart.umd.min.js'))") and pg.evaluate("Chart.version"), pg.evaluate("Chart.version"))
     nb_ok, nb_bad = pg.locator(".badge-reconciled").count(), pg.locator(".badge-warning").count()
-    check("/dashboard badges ✅ CONFORME / 🚨 ANOMALIE présents", nb_ok > 0 and nb_bad > 0, f"{nb_ok} verts / {nb_bad} rouges")
-    check("/dashboard texte badges", "CONFORME" in pg.locator(".badge-reconciled").first.inner_text() and "ANOMALIE" in pg.locator(".badge-warning").first.inner_text())
+    check("/dashboard badges Validé / À vérifier présents", nb_ok > 0 and nb_bad > 0, f"{nb_ok} verts / {nb_bad} rouges")
+    check("/dashboard texte badges", "VALIDÉ" in pg.locator(".badge-reconciled").first.inner_text().upper() and "À VÉRIFIER" in pg.locator(".badge-warning").first.inner_text().upper())
     links = pg.locator("a:has-text('Ouvrir')"); h = links.first.get_attribute("href")
-    check("/dashboard lien 🔍 Ouvrir -> /split-screen?doc_id=", links.count() > 0 and h.startswith("/split-screen?doc_id="), f"{links.count()} liens, {h}")
+    check("/dashboard lien Ouvrir -> /split-screen?doc_id=", links.count() > 0 and h.startswith("/split-screen?doc_id="), f"{links.count()} liens, {h}")
     pg.screenshot(path=os.path.join(SHOTS, "dashboard.png"), full_page=True)
     ctx.close()
 
     stats = requests.get(f"{B}/documents/stats").json()
     by_name = {r["nom_fichier"]: r["document_id"] for r in stats["recent"]}
 
-    # ════════ /split-screen (mode démo) ════════
+    # /split-screen (mode démo)
     ctx = br.new_context(viewport={"width": 1600, "height": 1000})
     pg = ctx.new_page(); watch(pg, "/split-screen guest")
     for fname in ("fac_004_edf_anomalie_ttc.pdf", "fac_016_suez_anomalie_ligne.pdf"):
@@ -122,7 +123,7 @@ with sync_playwright() as p:
         pg.screenshot(path=os.path.join(SHOTS, f"split_{fname[:7]}_anomalie.png"))
     ctx.close()
 
-    # ════════ /split-screen (JWT) : correction + sauvegarde sur document temporaire ════════
+    # /split-screen (JWT) : correction + sauvegarde sur document temporaire
     with open(os.path.join(INV, "fac_004_edf_anomalie_ttc.pdf"), "rb") as f:
         tmp_id = requests.post(f"{B}/documents/upload", headers=H, files={"file": ("e2e_tmp_fac_004.pdf", f, "application/pdf")}, data={"extractor_type": "ppocr"}, timeout=240).json()["document_id"]
     try:
@@ -136,10 +137,10 @@ with sync_playwright() as p:
         pg.fill("#inputTotal", "144.00"); pg.dispatch_event("#inputTotal", "input")
         check("/split-screen pilule VERTE après correction TTC=144.00", "status-reconciled" in pg.locator("#reconciliationPill").get_attribute("class"), pg.locator("#reconciliationPill").inner_text())
         pg.click(".btn-validate")
-        pg.wait_for_function("/Sauvegardé|Erreur/.test(document.querySelector('.btn-validate').innerText)", timeout=20000)
+        pg.wait_for_function("/Enregistré|Échec/.test(document.querySelector('.btn-validate').innerText)", timeout=20000)
         btn = pg.locator(".btn-validate").inner_text()
         db = requests.get(f"{B}/documents/{tmp_id}/facture", headers=H).json()
-        check("/split-screen '💾 Enregistrer & Valider' -> PostgreSQL valide, TTC 144", "Sauvegardé" in btn and db["statut_validation"] == "valide" and db["total"] == 144.0, (btn, db["statut_validation"], db["total"]))
+        check("/split-screen 'Enregistrer et valider' -> PostgreSQL valide, TTC 144", "Enregistré" in btn and db["statut_validation"] == "valide" and db["total"] == 144.0, (btn, db["statut_validation"], db["total"]))
         pg.screenshot(path=os.path.join(SHOTS, "split_correction_validee.png"))
         ctx.close()
     finally:

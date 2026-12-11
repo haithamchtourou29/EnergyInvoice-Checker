@@ -1,4 +1,3 @@
-# File: backend/app/pipeline/engines/ppocr_pipeline.py
 """
 Pipeline PP-OCR pur :
   Image → PaddleOCR (Kaggle GPU ou local CPU) → InvoiceExtractor → Validation → ExtractionResult
@@ -31,7 +30,7 @@ class PPOCRPipeline:
     async def run(self, image_path: str, image_bytes: bytes) -> ExtractionResult:
         t0 = time.perf_counter()
 
-        # ── 0a. Facture réelle STEG : lecture directe de la couche texte ──
+        # 0a. Facture réelle STEG : lecture directe de la couche texte
         # Exacte et instantanée ; tout autre document suit le chemin OCR.
         steg_details = None
         steg_donnees = None
@@ -52,7 +51,7 @@ class PPOCRPipeline:
             endpoint = "local (sans OCR)"
         else:
             lineage, ocr_rows, ocr_engine_name, endpoint = await self._run_ocr(image_path, image_bytes)
-            # ── 0b. Image d'une facture STEG : même gabarit, appliqué aux positions OCR ──
+            # 0b. Image d'une facture STEG : même gabarit, appliqué aux positions OCR
             words = steg_layout.ocr_rows_to_words(ocr_rows)
             if steg_layout.looks_like_steg(words):
                 try:
@@ -91,7 +90,7 @@ class PPOCRPipeline:
 
     async def _run_ocr(self, image_path: str, image_bytes: bytes):
         """Chemin standard : PDF → image → PaddleOCR → InvoiceExtractor."""
-        # ── 0. Conversion PDF → Image (si nécessaire) ─────────────────────
+        # 0. Conversion PDF → Image (si nécessaire)
         effective_bytes, source_hint = resolve_image(image_path, image_bytes)
         if source_hint == "pdf":
             # Écrire l'image PNG convertie dans un fichier temporaire pour l'OCR
@@ -106,7 +105,7 @@ class PPOCRPipeline:
         else:
             effective_path = image_path
 
-        # ── 1. OCR + 2. Extraction ────────────────────────────────────────
+        # 1. OCR + 2. Extraction
         # Le PNG temporaire (PDF converti) est supprimé dans tous les cas ;
         # le fichier uploadé d'origine (Document.chemin_fichier) est conservé.
         try:
@@ -135,7 +134,7 @@ class PPOCRPipeline:
 
     def _finalize(self, lineage, ocr_rows, ocr_engine_name, endpoint, t0, steg_details=None,
                   steg_donnees=None) -> ExtractionResult:
-        # ── 3. Validation financière & Scoring ────────────────────────────
+        # 3. Validation financière & Scoring
         def get_val(field_name: str):
             f = getattr(lineage, field_name, None)
             return f.value if f else None
@@ -167,7 +166,7 @@ class PPOCRPipeline:
         reconciliator = FinancialReconciliator(tolerance=0.05)
         reconciled = reconciliator.reconcile_invoice(flat_dict)
 
-        # ── Tracing des scores (Exigence Problem 3) ───────────────────────
+        # Tracing des scores (Exigence Problem 3)
         from app.pipeline.validation.weighted_scorer import WeightedScorer
         scorer = WeightedScorer(tolerance=0.05)
         w_res = scorer.compute(flat_dict)
@@ -202,7 +201,7 @@ class PPOCRPipeline:
                 "valid": True,
             }
 
-        # ── 4. Contrôles propres aux factures STEG (rubriques (6) à (19)) ──
+        # 4. Contrôles propres aux factures STEG (rubriques (6) à (19))
         warnings = list(reconciled.get("validation_warnings", []))
         summary = reconciled.get("validation_summary")
         financial_failed = reconciled.get("financial_validation") == "FAILED"
@@ -281,7 +280,6 @@ class PPOCRPipeline:
             lineage=lineage,
             raw_json=flat_dict,
         )
-
 
 
 GENERIC_FINANCIAL = ("INVALID_LINE_TOTAL", "INVALID_SUBTOTAL", "INVALID_TOTAL")

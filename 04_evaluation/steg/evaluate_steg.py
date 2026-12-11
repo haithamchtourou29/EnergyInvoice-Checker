@@ -52,9 +52,7 @@ ALL_TYPES = [
 ]
 
 
-# ═══════════════════════════════════════════════════════════════════════
 # Normalisation
-# ═══════════════════════════════════════════════════════════════════════
 def to_num(v):
     """Nombre depuis une valeur extraite ('1 234,500', '174.400', 174.4) ; None sinon."""
     if v is None or isinstance(v, bool):
@@ -102,9 +100,7 @@ def to_iso(s):
     return None
 
 
-# ═══════════════════════════════════════════════════════════════════════
 # Vérité terrain -> liste de champs à lire
-# ═══════════════════════════════════════════════════════════════════════
 SKIP_KEYS = {"anomalie", "historique_moyenne_mensuelle"}
 
 
@@ -159,9 +155,7 @@ def present_in_ocr(value, idx):
     return norm_txt(s) in idx["txt"]
 
 
-# ═══════════════════════════════════════════════════════════════════════
 # Pipeline (OCR) et oracle (JSON)
-# ═══════════════════════════════════════════════════════════════════════
 async def run_pipeline(png: Path):
     """Appelle le pipeline de production ; conserve aussi le texte OCR brut (mis en cache)."""
     cache_file = CACHE / (png.stem + ".json")
@@ -226,9 +220,7 @@ def detection(warnings):
     return False, "aucune", codes
 
 
-# ═══════════════════════════════════════════════════════════════════════
 # Évaluation d'une facture
-# ═══════════════════════════════════════════════════════════════════════
 def eval_extraction(gt, out):
     """Champs produits par le pipeline vs vérité terrain. Retourne {champ: bool}."""
     exp_amounts = [l["montant_ht"] for l in gt.get("elec_lignes") or []]
@@ -295,9 +287,7 @@ def pct(x):
     return f"{100 * x:.1f} %"
 
 
-# ═══════════════════════════════════════════════════════════════════════
 # Programme principal
-# ═══════════════════════════════════════════════════════════════════════
 async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0)

@@ -48,7 +48,7 @@ class TestWeightedScorer(unittest.TestCase):
         self.assertTrue(res.financial_valid)
         self.assertLess(res.global_score, 0.80)
         self.assertIn("invoice_date", res.reasoning)
-        self.assertIn("❌ MISSING", res.reasoning["invoice_date"])
+        self.assertIn("MISSING", res.reasoning["invoice_date"])
 
 
 if __name__ == "__main__":

@@ -34,7 +34,7 @@ const STEG_TAXES = [
     ['tva', 'TVA (10)', 'الأداء على القيمة المضافة'],
 ];
 
-// ── Accès aux données par chemin ─────────────────────────────────────────
+// Accès aux données par chemin
 function stegGet(obj, path) {
     return path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
 }
@@ -53,7 +53,7 @@ function stegShow(v, type) {
     return v;
 }
 
-// ── Construction des champs ──────────────────────────────────────────────
+// Construction des champs
 function sfLabel(fr, ar) {
     return `<label><span class="sf-fr">${fr}</span>${ar ? `<span class="sf-ar" dir="rtl" lang="ar">${ar}</span>` : ''}</label>`;
 }
@@ -187,7 +187,7 @@ function renderStegForm(donnees, champs) {
     stegUpdateSummary();
 }
 
-// ── Édition ──────────────────────────────────────────────────────────────
+// Édition
 function stegOnInput(el) {
     const type = el.dataset.type;
     let v = el.value;
@@ -221,7 +221,7 @@ function stegTogglePv(on) {
     stegRefreshControls();
 }
 
-// ── Contrôles (backend) et badges ────────────────────────────────────────
+// Contrôles (backend) et badges
 async function stegRefreshControls() {
     if (!stegData) return;
     try {

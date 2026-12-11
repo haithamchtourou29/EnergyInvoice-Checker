@@ -1,4 +1,3 @@
-# File: backend/app/pipeline/engines/__init__.py
 """
 Pipeline d'extraction PP-OCR (PaddleOCR).
 """

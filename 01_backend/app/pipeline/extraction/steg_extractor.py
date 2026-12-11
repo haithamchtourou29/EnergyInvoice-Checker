@@ -1,4 +1,3 @@
-# File: backend/app/pipeline/extraction/steg_extractor.py
 """
 Extracteur dédié aux factures réelles STEG (espace client espace.steg.com.tn).
 

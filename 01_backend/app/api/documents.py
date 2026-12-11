@@ -1,10 +1,9 @@
-# File: backend/app/api/documents.py
 import logging
 import os
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -25,7 +24,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/documents", tags=["Documents & Extraction"])
 
 
-# ── Schemas ───────────────────────────────────────────────────────────────────
+# Schemas
 
 class DocumentOut(BaseModel):
     id: int
@@ -75,7 +74,7 @@ class FactureOut(BaseModel):
     document_lineage: Optional[dict] = None
     document_consensus: Optional[dict] = None
 
-    # ── Champs traçabilité & Diagnostic ──────────────────────────────────
+    # Champs traçabilité & Diagnostic
     engine_used: Optional[str] = None
     engine_used_label: Optional[str] = None
     ocr_engine: Optional[str] = None
@@ -89,8 +88,7 @@ class FactureOut(BaseModel):
         from_attributes = True
 
 
-# ── Routes ────────────────────────────────────────────────────────────────────
-
+# Routes
 
 
 @router.get("/engines/status", tags=["Status"])
@@ -171,7 +169,6 @@ async def upload_and_extract(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Moteur inconnu : '{extractor_type}'. Moteur disponible : 'ppocr'.",
         )
-    # Validate extension
     ext = os.path.splitext(file.filename or "")[1].lower()
     if ext not in settings.ALLOWED_EXTENSIONS:
         raise HTTPException(
@@ -179,7 +176,6 @@ async def upload_and_extract(
             detail=f"Extension non supportée: {ext}. Autorisées: {settings.ALLOWED_EXTENSIONS}",
         )
 
-    # Read bytes
     try:
         file_bytes = await file.read()
     except Exception:
@@ -192,14 +188,12 @@ async def upload_and_extract(
             detail=f"Fichier trop grand (max {settings.MAX_FILE_SIZE_MB} MB)",
         )
 
-    # Save to disk
     try:
         saved_path = save_upload(file_bytes, file.filename or "upload")
     except Exception:
         logger.exception("[API] Enregistrement du fichier impossible")
         raise HTTPException(status_code=500, detail="Enregistrement du fichier impossible sur le serveur.")
 
-    # Create DB record
     doc = Document(
         utilisateur_id=current_user.id if current_user else None,
         nom_fichier=file.filename,
@@ -212,7 +206,6 @@ async def upload_and_extract(
     await db.commit()
     doc_id = doc.id
 
-    # ── Run pipeline ─────────────────────────────────────────────────────
     try:
         facture = await process_document(db, doc, file_bytes, saved_path, extractor_type=extractor_type)
 
@@ -235,7 +228,7 @@ async def upload_and_extract(
             detail="Lecture de la facture impossible.",
         )
 
-    # ── Enrichir la réponse avec les métadonnées de traçabilité ─────────
+    # Enrichir la réponse avec les métadonnées de traçabilité
     meta = facture.document_consensus or {}
     facture_out = facture
 

@@ -1,4 +1,3 @@
-# File: backend/app/pipeline/engines/base.py
 """
 Structures de données partagées par tous les pipelines d'extraction.
 ExtractionResult est le contrat de sortie unifié.
@@ -12,17 +11,17 @@ class ExtractionResult:
     """Résultat unifié retourné par TOUT pipeline (PP-OCR).
     Le frontend et l'API utilisent cette structure pour la traçabilité complète."""
 
-    # ── Traçabilité moteur ────────────────────────────────────────────────
+    # Traçabilité moteur
     engine_used: str              # "ppocr"
     engine_used_label: str        # "PP-OCRv4 (PaddleOCR)"
     ocr_engine: str               # "PaddleOCR-Kaggle" | "PaddleOCR-Local"
     vlm_engine: Optional[str]     # toujours None (aucun VLM)
     endpoint_called: str          # URL réelle appelée
 
-    # ── Performance ───────────────────────────────────────────────────────
+    # Performance
     duration_ms: float            # Temps total du pipeline en millisecondes
 
-    # ── Données extraites (schéma unifié) ─────────────────────────────────
+    # Données extraites (schéma unifié)
     invoice_number: Optional[str] = None
     invoice_date: Optional[str] = None
     seller: Optional[str] = None
@@ -33,10 +32,10 @@ class ExtractionResult:
     vat_rate: Optional[float] = None
     total: Optional[float] = None
 
-    # ── Lignes produits ───────────────────────────────────────────────────
+    # Lignes produits
     items: list = field(default_factory=list)
 
-    # ── Validation & Diagnostic ──────────────────────────────────────────
+    # Validation & Diagnostic
     confidence: float = 0.0
     validation_status: str = "en_attente"
     validation_summary: Optional[str] = None
@@ -44,6 +43,6 @@ class ExtractionResult:
     financial_report: dict = field(default_factory=dict)
     field_confidences: dict = field(default_factory=dict)
 
-    # ── Lineage interne (pour DB / consensus) ─────────────────────────────
+    # Lineage interne (pour DB / consensus)
     lineage: Any = None           # DocumentLineage
     raw_json: dict = field(default_factory=dict)

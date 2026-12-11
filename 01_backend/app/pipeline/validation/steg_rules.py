@@ -1,4 +1,3 @@
-# File: backend/app/pipeline/validation/steg_rules.py
 """
 Contrôles de cohérence propres aux factures STEG.
 

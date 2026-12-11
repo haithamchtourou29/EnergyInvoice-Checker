@@ -1,4 +1,3 @@
-# File: backend/app/pipeline/ocr/remote_ocr_client.py
 """
 Client HTTP asynchrone vers le microservice OCR Kaggle (2xT4 GPU).
 Envoie l'image en multipart, recoit les rows OCR en JSON.

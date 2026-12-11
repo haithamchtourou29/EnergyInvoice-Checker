@@ -12,7 +12,7 @@ Usage :
 import re
 import logging
 from enum import Enum
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Tuple
 from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
@@ -35,9 +35,7 @@ class ClassifiedTable:
     row_count: int
 
 
-# ═══════════════════════════════════════════════════════════════════════
 # DICTIONNAIRES DE DÉTECTION (multilingues)
-# ═══════════════════════════════════════════════════════════════════════
 
 # Colonnes typiques d'un tableau PRODUITS
 PRODUCT_COLUMN_KW = [

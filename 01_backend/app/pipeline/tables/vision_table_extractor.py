@@ -1,11 +1,11 @@
 import cv2
 import numpy as np
 import pandas as pd
-from typing import List, Dict, Any, Tuple, Optional
+from typing import List, Tuple, Optional
 import logging
 import re
 
-from app.pipeline.tables.table_schema import TableSchema, TableRowSchema, TableColumnSchema
+from app.pipeline.tables.table_schema import TableSchema, TableRowSchema
 from app.pipeline.tables.table_extractor import TableExtractor
 
 logger = logging.getLogger(__name__)
@@ -45,9 +45,7 @@ class VisionTableExtractor:
         logger.info("No grid detected. Using heuristic extraction.")
         return self.heuristic_fallback.extract(df)
 
-    # =========================================================================
     #  STEP 1: Detect horizontal and vertical lines
-    # =========================================================================
 
     def _detect_lines(self, gray: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         """
@@ -76,9 +74,7 @@ class VisionTableExtractor:
 
         return horizontal, vertical
 
-    # =========================================================================
     #  STEP 2: Find grid intersections and build cells
-    # =========================================================================
 
     def _find_grid_cells(
         self, horizontal: np.ndarray, vertical: np.ndarray, min_cells: int = 4
@@ -113,9 +109,7 @@ class VisionTableExtractor:
 
         return cells
 
-    # =========================================================================
     #  STEP 3: Cluster cells into rows
-    # =========================================================================
 
     def _cluster_cells_into_rows(
         self, cells: List[Tuple[int, int, int, int]]
@@ -162,9 +156,7 @@ class VisionTableExtractor:
 
         return rows
 
-    # =========================================================================
     #  STEP 4: Map OCR words into cells
-    # =========================================================================
 
     def _map_words_to_cells(
         self,
@@ -208,9 +200,7 @@ class VisionTableExtractor:
 
         return matrix
 
-    # =========================================================================
     #  STEP 5: Convert matrix to TableSchema
-    # =========================================================================
 
     def _matrix_to_schema(self, matrix: List[List[str]]) -> Optional[TableSchema]:
         """
@@ -249,9 +239,7 @@ class VisionTableExtractor:
 
         return TableSchema(columns=columns, rows=rows)
 
-    # =========================================================================
     #  MAIN: Grid-based extraction
-    # =========================================================================
 
     def _extract_with_grid(self, df: pd.DataFrame, image_path: str) -> Optional[TableSchema]:
         """

@@ -1,4 +1,3 @@
-# File: backend/app/models/__init__.py
 # Exporte tous les modèles pour que SQLAlchemy les découvre automatiquement
 
 from app.models.user import Utilisateur

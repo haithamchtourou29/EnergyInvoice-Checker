@@ -14,7 +14,7 @@ router = APIRouter(prefix="/auth", tags=["Authentification"])
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
 
 
-# ── Schemas Pydantic ──────────────────────────────────────────────────────────
+# Schemas Pydantic
 
 class RegisterRequest(BaseModel):
     nom: str
@@ -41,7 +41,7 @@ class UserOut(BaseModel):
         from_attributes = True
 
 
-# ── Dependency: get current user ──────────────────────────────────────────────
+# Dependency: get current user
 
 async def get_current_user(
     token: Optional[str] = Depends(oauth2_scheme),
@@ -58,7 +58,7 @@ async def get_current_user(
     return user
 
 
-# ── Routes ────────────────────────────────────────────────────────────────────
+# Routes
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)):
