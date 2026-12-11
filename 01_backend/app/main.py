@@ -1,7 +1,7 @@
 """
 Système d'Extraction de Factures — FastAPI Backend [Reload Triggered]
 """
-import traceback
+import logging
 
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
@@ -74,13 +74,12 @@ app.add_middleware(
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    tb_str = traceback.format_exc()
-    print("=== SERVER EXCEPTION TRACEBACK ===", flush=True)
-    print(tb_str, flush=True)
-    print("=================================", flush=True)
+    logging.getLogger(__name__).exception(
+        "Unhandled exception while processing %s %s", request.method, request.url.path
+    )
     return JSONResponse(
         status_code=500,
-        content={"detail": f"{type(exc).__name__}: {exc}\n\nTraceback:\n{tb_str}"},
+        content={"detail": "Une erreur interne est survenue."},
     )
 
 # Routers

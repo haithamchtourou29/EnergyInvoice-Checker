@@ -1,19 +1,19 @@
 /* Styles de split_screen.html */
 
 :root {
-    --bg: #0d1117;
-    --panel: #161b22;
-    --panel-card: #21262d;
-    --border: #30363d;
-    --accent-blue: #58a6ff;
-    --accent-purple: #bc8cff;
-    --success: #238636;
-    --success-glow: rgba(35, 134, 54, 0.25);
-    --danger: #f85149;
-    --danger-glow: rgba(248, 81, 73, 0.25);
-    --text: #c9d1d9;
-    --text-heading: #f0f6fc;
-    --text-muted: #8b949e;
+    --bg: #f5f3ed;
+    --panel: #fffdf8;
+    --panel-card: #eeece5;
+    --border: #d5d2c8;
+    --accent-blue: #356b72;
+    --accent-purple: #b5834d;
+    --success: #4f7654;
+    --success-glow: rgba(79, 118, 84, 0.25);
+    --danger: #a94f45;
+    --danger-glow: rgba(169, 79, 69, 0.25);
+    --text: #3c4845;
+    --text-heading: #263430;
+    --text-muted: #697570;
 }
 
 * {
@@ -49,9 +49,9 @@ body {
     gap: 0.8rem;
     font-weight: 700;
     font-size: 1.15rem;
-    background: linear-gradient(135deg, #79c0ff 0%, #d2a8ff 100%);
+    background: none;
     -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    -webkit-text-fill-color: var(--accent-blue);
 }
 
 .nav-actions {
@@ -61,9 +61,9 @@ body {
 }
 
 .nav-btn {
-    background: rgba(88, 166, 255, 0.1);
+    background: rgba(53, 107, 114, 0.1);
     color: var(--accent-blue);
-    border: 1px solid rgba(88, 166, 255, 0.3);
+    border: 1px solid rgba(53, 107, 114, 0.3);
     padding: 0.4rem 0.9rem;
     border-radius: 6px;
     text-decoration: none;
@@ -73,7 +73,7 @@ body {
 }
 
 .nav-btn:hover {
-    background: rgba(88, 166, 255, 0.2);
+    background: rgba(53, 107, 114, 0.2);
     border-color: var(--accent-blue);
 }
 
@@ -87,7 +87,7 @@ body {
 
 /* Left Pane: Document Viewer */
 .left-pane {
-    background: #090d13;
+    background: #e8e5dc;
     border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
@@ -156,24 +156,24 @@ body {
 /* Highlight BBoxes */
 .bbox-highlight {
     position: absolute;
-    border: 2px solid #bc8cff;
-    background: rgba(188, 140, 255, 0.15);
+    border: 2px solid #b5834d;
+    background: rgba(181, 131, 77, 0.15);
     border-radius: 3px;
     pointer-events: none;
     transition: all 0.2s ease;
 }
 
 .bbox-highlight.active {
-    border: 2.5px solid #58a6ff;
-    background: rgba(88, 166, 255, 0.35);
-    box-shadow: 0 0 12px rgba(88, 166, 255, 0.6);
+    border: 2.5px solid #356b72;
+    background: rgba(53, 107, 114, 0.35);
+    box-shadow: 0 0 12px rgba(53, 107, 114, 0.6);
 }
 
 .bbox-label {
     position: absolute;
     top: -18px;
     left: -1px;
-    background: #bc8cff;
+    background: #b5834d;
     color: #000;
     font-size: 8.5px;
     font-weight: 800;
@@ -184,7 +184,7 @@ body {
 }
 
 .bbox-highlight.active .bbox-label {
-    background: #58a6ff;
+    background: #356b72;
     color: #fff;
 }
 
@@ -224,17 +224,17 @@ body {
 }
 
 .status-reconciled {
-    background: rgba(35, 134, 54, 0.25);
-    color: #3fb950;
-    border: 1px solid rgba(63, 185, 80, 0.4);
-    box-shadow: 0 0 10px rgba(63, 185, 80, 0.15);
+    background: rgba(79, 118, 84, 0.25);
+    color: #4f7654;
+    border: 1px solid rgba(79, 118, 84, 0.4);
+    box-shadow: 0 0 10px rgba(79, 118, 84, 0.15);
 }
 
 .status-discrepancy {
-    background: rgba(248, 81, 73, 0.2);
-    color: #f85149;
-    border: 1px solid rgba(248, 81, 73, 0.4);
-    box-shadow: 0 0 10px rgba(248, 81, 73, 0.15);
+    background: rgba(169, 79, 69, 0.2);
+    color: #a94f45;
+    border: 1px solid rgba(169, 79, 69, 0.4);
+    box-shadow: 0 0 10px rgba(169, 79, 69, 0.15);
 }
 
 /* Form Grid */
@@ -272,7 +272,7 @@ body {
 
 .form-group input:focus {
     border-color: var(--accent-blue);
-    box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.15);
+    box-shadow: 0 0 0 3px rgba(53, 107, 114, 0.15);
 }
 
 /* Table of Line Items */
@@ -324,7 +324,7 @@ body {
 }
 
 .table-input:hover {
-    border-color: rgba(88, 166, 255, 0.3);
+    border-color: rgba(53, 107, 114, 0.3);
     background: var(--panel-card);
 }
 
@@ -364,7 +364,7 @@ body {
 }
 
 .btn-validate {
-    background: #238636;
+    background: #4f7654;
     color: #fff;
     border: none;
     padding: 0.75rem 1.2rem;
@@ -380,7 +380,7 @@ body {
 }
 
 .btn-validate:hover {
-    background: #2ea043;
+    background: #4f7654;
 }
 
 .btn-validate:active {

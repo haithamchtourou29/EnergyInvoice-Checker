@@ -1,19 +1,19 @@
 /* Styles de dashboard.html */
 
         :root {
-            --bg: #0d1117;
-            --panel: #161b22;
-            --panel-card: #21262d;
-            --border: #30363d;
-            --accent-blue: #58a6ff;
-            --accent-purple: #bc8cff;
-            --accent-cyan: #39c5bb;
-            --success: #238636;
-            --warning: #d29922;
-            --danger: #f85149;
-            --text: #c9d1d9;
-            --text-heading: #f0f6fc;
-            --text-muted: #8b949e;
+            --bg: #f5f3ed;
+            --panel: #fffdf8;
+            --panel-card: #eeece5;
+            --border: #d5d2c8;
+            --accent-blue: #356b72;
+            --accent-purple: #b5834d;
+            --accent-cyan: #64888a;
+            --success: #4f7654;
+            --warning: #94743f;
+            --danger: #a94f45;
+            --text: #3c4845;
+            --text-heading: #263430;
+            --text-muted: #697570;
         }
 
         * {
@@ -49,9 +49,9 @@
             font-weight: 700;
             font-size: 1.2rem;
             color: var(--text-heading);
-            background: linear-gradient(135deg, #79c0ff 0%, #d2a8ff 100%);
+            background: none;
             -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            -webkit-text-fill-color: var(--accent-blue);
         }
 
         .nav-links {
@@ -61,9 +61,9 @@
         }
 
         .nav-btn {
-            background: rgba(88, 166, 255, 0.1);
+            background: rgba(53, 107, 114, 0.1);
             color: var(--accent-blue);
-            border: 1px solid rgba(88, 166, 255, 0.3);
+            border: 1px solid rgba(53, 107, 114, 0.3);
             padding: 0.45rem 1rem;
             border-radius: 8px;
             text-decoration: none;
@@ -73,7 +73,7 @@
         }
 
         .nav-btn:hover {
-            background: rgba(88, 166, 255, 0.2);
+            background: rgba(53, 107, 114, 0.2);
             border-color: var(--accent-blue);
         }
 
@@ -92,7 +92,7 @@
             width: 24px;
             height: 24px;
             border-radius: 50%;
-            background: linear-gradient(135deg, #58a6ff, #bc8cff);
+            background: var(--accent-blue);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -138,7 +138,7 @@
 
         .kpi-card:hover {
             transform: translateY(-2px);
-            border-color: #58a6ff;
+            border-color: #356b72;
         }
 
         .kpi-card::before {
@@ -148,7 +148,7 @@
             left: 0;
             width: 100%;
             height: 3px;
-            background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+            background: var(--accent-blue);
         }
 
         .kpi-header {
@@ -183,8 +183,8 @@
             gap: 0.3rem;
             font-size: 0.8rem;
             font-weight: 600;
-            color: #3fb950;
-            background: rgba(63, 185, 80, 0.15);
+            color: #4f7654;
+            background: rgba(79, 118, 84, 0.15);
             padding: 0.2rem 0.5rem;
             border-radius: 6px;
         }
@@ -261,7 +261,7 @@
         }
 
         .custom-table tr:hover td {
-            background: rgba(88, 166, 255, 0.04);
+            background: rgba(53, 107, 114, 0.04);
         }
 
         .badge-status {
@@ -276,22 +276,22 @@
         }
 
         .badge-reconciled {
-            background: rgba(35, 134, 54, 0.2);
-            color: #3fb950;
-            border: 1px solid rgba(63, 185, 80, 0.3);
+            background: rgba(79, 118, 84, 0.2);
+            color: #4f7654;
+            border: 1px solid rgba(79, 118, 84, 0.3);
         }
 
         .badge-discrepancy,
         .badge-warning {
-            background: rgba(248, 81, 73, 0.15);
-            color: #f85149;
-            border: 1px solid rgba(248, 81, 73, 0.35);
+            background: rgba(169, 79, 69, 0.15);
+            color: #a94f45;
+            border: 1px solid rgba(169, 79, 69, 0.35);
         }
 
         .badge-engine {
-            background: rgba(188, 140, 255, 0.15);
+            background: rgba(181, 131, 77, 0.15);
             color: var(--accent-purple);
-            border: 1px solid rgba(188, 140, 255, 0.3);
+            border: 1px solid rgba(181, 131, 77, 0.3);
             padding: 0.2rem 0.5rem;
             border-radius: 4px;
             font-size: 0.8rem;

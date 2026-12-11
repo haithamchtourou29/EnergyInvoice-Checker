@@ -143,7 +143,7 @@ async function saveAndValidate() {
     }
     if (stegMode) return saveSteg();
     btn.innerHTML = 'Enregistrement…';
-    btn.style.background = '#1f6feb';
+    btn.style.background = '#356b72';
 
     const lignes = [];
     document.querySelectorAll('#itemsTableBody tr').forEach(tr => {
@@ -181,10 +181,10 @@ async function saveAndValidate() {
         document.getElementById('inputTaxId').value = libelleStatut(updated.statut_validation);
         checkDiscrepancy();
         btn.innerHTML = 'Enregistré';
-        btn.style.background = '#238636';
+        btn.style.background = '#4f7654';
     } catch (e) {
         btn.innerHTML = 'Échec de l\'enregistrement';
-        btn.style.background = '#da3633';
+        btn.style.background = '#a94f45';
         alert('Enregistrement impossible. ' + e.message);
     }
 }
@@ -199,7 +199,7 @@ function setStegMode(on) {
 async function saveSteg() {
     const btn = document.querySelector('#stegSummary .btn-validate');
     btn.innerHTML = 'Enregistrement…';
-    btn.style.background = '#1f6feb';
+    btn.style.background = '#356b72';
     try {
         const res = await fetch(`/documents/${currentDocId}/facture`, {
             method: 'PUT',
@@ -213,10 +213,10 @@ async function saveSteg() {
         stegApplyControls((currentSteg || {}).controles_champs || []);
         stegUpdatePill((currentSteg || {}).controles);
         btn.innerHTML = `Enregistré · ${libelleStatut(updated.statut_validation)}`;
-        btn.style.background = updated.statut_validation === 'valide' ? '#238636' : '#9e6a03';
+        btn.style.background = updated.statut_validation === 'valide' ? '#4f7654' : '#9e6a03';
     } catch (e) {
         btn.innerHTML = 'Échec de l\'enregistrement';
-        btn.style.background = '#da3633';
+        btn.style.background = '#a94f45';
         alert('Enregistrement impossible. ' + e.message);
     }
 }

@@ -7,8 +7,8 @@
     <title>EnergyInvoice Checker — Extraction</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/index.css?v=2">
-    <link rel="stylesheet" href="/static/css/steg-controls.css?v=3">
+    <link rel="stylesheet" href="/static/css/index.css?v=3">
+    <link rel="stylesheet" href="/static/css/steg-controls.css?v=5">
 </head>
 
 <body>
@@ -210,7 +210,7 @@
                 </div>
                 <div class="card">
                     <label>TVA &amp; taxes</label>
-                    <val id="invTax" style="color: #f0883e;">-</val>
+                    <val id="invTax" style="color: #a97934;">-</val>
                 </div>
                 <div class="card">
                     <label>Montant Total TTC</label>
@@ -223,16 +223,16 @@
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; flex-wrap: wrap; gap: 0.6rem;">
                 <h3 style="color: var(--text-heading); font-size: 1.05rem; margin: 0;">Lignes de la facture</h3>
                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                    <a id="openSplitBtn" href="/split-screen" class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; background: rgba(240, 136, 62, 0.15); border: 1px solid #f0883e; color: #f0883e; text-decoration: none;">
+                    <a id="openSplitBtn" href="/split-screen" class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; background: rgba(169, 121, 52, 0.15); border: 1px solid #a97934; color: #a97934; text-decoration: none;">
                         Ouvrir en split-screen
                     </a>
                     <button class="btn" onclick="exportDocument('csv')" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; background: rgba(56, 139, 253, 0.15); border: 1px solid var(--accent-blue); color: var(--accent-blue); cursor: pointer;">
                         Exporter CSV
                     </button>
-                    <button class="btn" onclick="exportDocument('excel')" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; background: rgba(35, 134, 54, 0.2); border: 1px solid var(--success); color: #3fb950; cursor: pointer;">
+                    <button class="btn" onclick="exportDocument('excel')" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; background: rgba(79, 118, 84, 0.2); border: 1px solid var(--success); color: #4f7654; cursor: pointer;">
                         Exporter Excel
                     </button>
-                    <button class="btn" onclick="exportDocument('json')" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; background: rgba(188, 140, 255, 0.15); border: 1px solid var(--accent-purple); color: var(--accent-purple); cursor: pointer;">
+                    <button class="btn" onclick="exportDocument('json')" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; background: rgba(181, 131, 77, 0.15); border: 1px solid var(--accent-purple); color: var(--accent-purple); cursor: pointer;">
                         Exporter JSON
                     </button>
                 </div>

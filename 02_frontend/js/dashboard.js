@@ -35,8 +35,8 @@ async function loadDashboardStats() {
                 datasets: [{
                     label: 'Nombre de factures',
                     data: [data.valides, data.anomalies],
-                    backgroundColor: ['rgba(63, 185, 80, 0.7)', 'rgba(248, 81, 73, 0.7)'],
-                    borderColor: ['#3fb950', '#f85149'],
+                    backgroundColor: ['rgba(79, 118, 84, 0.7)', 'rgba(169, 79, 69, 0.7)'],
+                    borderColor: ['#4f7654', '#a94f45'],
                     borderWidth: 2,
                     borderRadius: 8
                 }]
@@ -46,8 +46,8 @@ async function loadDashboardStats() {
                 maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
                 scales: {
-                    x: { grid: { color: 'rgba(48, 54, 61, 0.4)' }, ticks: { color: '#c9d1d9' } },
-                    y: { beginAtZero: true, ticks: { precision: 0, color: '#8b949e' }, grid: { color: 'rgba(48, 54, 61, 0.4)' } }
+                    x: { grid: { color: 'rgba(60, 72, 69, 0.18)' }, ticks: { color: '#3c4845' } },
+                    y: { beginAtZero: true, ticks: { precision: 0, color: '#697570' }, grid: { color: 'rgba(60, 72, 69, 0.18)' } }
                 }
             }
         });
@@ -67,8 +67,8 @@ async function loadDashboardStats() {
                 labels: supplierNames,
                 datasets: [{
                     data: supplierNames.map(n => bySupplier[n]),
-                    backgroundColor: ['#58a6ff', '#3fb950', '#f0883e', '#bc8cff', '#f85149', '#d29922', '#39c5cf', '#db61a2'],
-                    borderColor: '#161b22',
+                    backgroundColor: ['#356b72', '#577b64', '#bf8f4c', '#82936b', '#a94f45', '#8d7452', '#71989a', '#a7797e'],
+                    borderColor: '#fffdf8',
                     borderWidth: 3
                 }]
             },
@@ -76,7 +76,7 @@ async function loadDashboardStats() {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: { position: 'right', labels: { color: '#c9d1d9', font: { family: 'Outfit', size: 12 } } }
+                    legend: { position: 'right', labels: { color: '#3c4845', font: { family: 'Outfit', size: 12 } } }
                 }
             }
         });

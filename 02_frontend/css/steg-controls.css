@@ -2,7 +2,7 @@
 
 .steg-controls {
     margin: 1rem 0 1.2rem;
-    border: 1px solid #30363d;
+    border: 1px solid #d5d2c8;
     border-radius: 10px;
     overflow: hidden;
     font-size: 0.85rem;
@@ -16,14 +16,14 @@
     font-weight: 600;
 }
 
-.steg-head-ok { background: rgba(35, 134, 54, 0.15); color: #3fb950; }
-.steg-head-fail { background: rgba(248, 81, 73, 0.15); color: #f85149; }
+.steg-head-ok { background: rgba(79, 118, 84, 0.15); color: #4f7654; }
+.steg-head-fail { background: rgba(169, 79, 69, 0.15); color: #a94f45; }
 
 .steg-amounts {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 1px;
-    background: #30363d;
+    background: #d5d2c8;
 }
 
 .steg-amount {
@@ -31,33 +31,33 @@
     justify-content: space-between;
     gap: 0.5rem;
     padding: 0.45rem 0.9rem;
-    background: #161b22;
-    color: #8b949e;
+    background: #fffdf8;
+    color: #697570;
 }
 
-.steg-amount strong { color: #e6edf3; font-variant-numeric: tabular-nums; }
+.steg-amount strong { color: #263430; font-variant-numeric: tabular-nums; }
 
 .steg-table { width: 100%; border-collapse: collapse; }
 
 .steg-table th {
     text-align: left;
     padding: 0.4rem 0.6rem;
-    color: #8b949e;
+    color: #697570;
     font-weight: 600;
     font-size: 0.75rem;
     text-transform: uppercase;
-    border-bottom: 1px solid #30363d;
+    border-bottom: 1px solid #d5d2c8;
 }
 
 .steg-table td {
     padding: 0.35rem 0.6rem;
-    border-bottom: 1px solid #21262d;
-    color: #c9d1d9;
+    border-bottom: 1px solid #eeece5;
+    color: #3c4845;
 }
 
-.steg-table .steg-rule { color: #8b949e; }
+.steg-table .steg-rule { color: #697570; }
 .steg-table .steg-num { text-align: right; font-variant-numeric: tabular-nums; }
-.steg-table tr.steg-fail td { background: rgba(248, 81, 73, 0.08); color: #f85149; }
+.steg-table tr.steg-fail td { background: rgba(169, 79, 69, 0.08); color: #a94f45; }
 
 @media (max-width: 900px) {
     .steg-amounts { grid-template-columns: 1fr; }
@@ -66,6 +66,6 @@
 /* Code couleur commun : vert = conforme, rouge = anomalie, gris = non vérifiable
    (facture intermédiaire, FTE au prorata…) */
 .steg-table td.steg-icon { width: 1.6rem; text-align: center; font-weight: 700; }
-.steg-ok td.steg-icon { color: #3fb950; }
-.steg-fail td.steg-icon { color: #f85149; }
-.steg-na td { color: #8b949e; font-style: italic; }
+.steg-ok td.steg-icon { color: #4f7654; }
+.steg-fail td.steg-icon { color: #a94f45; }
+.steg-na td { color: #697570; font-style: italic; }
