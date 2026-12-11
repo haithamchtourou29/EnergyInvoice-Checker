@@ -1,5 +1,11 @@
 // Logique de index.html
 
+// Montant : 2 décimales, ou 3 quand la facture est en millimes (ex. STEG 625.072)
+function fmtAmount(v) {
+    const n = Number(v);
+    return Math.abs(Math.round(n * 100) - n * 100) > 1e-6 ? n.toFixed(3) : n.toFixed(2);
+}
+
         // ================================================================
         // AUTH SYSTEM — JWT + Login/Register/Logout
         // ================================================================
@@ -387,9 +393,10 @@
             document.getElementById('invClient').innerText  = data.client || 'N/A';
             document.getElementById('invDate').innerText    = data.date_facture || 'N/A';
             document.getElementById('invIban').innerText    = data.iban || 'N/A';
-            document.getElementById('invSubtotal').innerText = data.sous_total != null ? Number(data.sous_total).toFixed(2) : 'N/A';
-            document.getElementById('invTax').innerText     = data.taxe != null      ? Number(data.taxe).toFixed(2)      : 'N/A';
-            document.getElementById('invTotal').innerText   = data.total != null     ? Number(data.total).toFixed(2)     : 'N/A';
+            document.getElementById('invSubtotal').innerText = data.sous_total != null ? fmtAmount(data.sous_total) : 'N/A';
+            document.getElementById('invTax').innerText     = data.taxe != null      ? fmtAmount(data.taxe)      : 'N/A';
+            document.getElementById('invTotal').innerText   = data.total != null     ? fmtAmount(data.total)     : 'N/A';
+            renderStegControls('stegControls', (data.financial_report || {}).steg);
 
             // ── Panneau Alertes & Détection d'Anomalies ───────────────────────
             const alertBox = document.getElementById('anomalyAlertBox');
@@ -496,8 +503,8 @@
                         const umKey = Object.keys(row.donnees_brutes).find(k => k.toLowerCase() === 'um' || k.toLowerCase().includes('unit'));
                         if (umKey && row.donnees_brutes[umKey]) um = row.donnees_brutes[umKey].value || '—';
                     }
-                    const price     = row.prix_unitaire != null ? row.prix_unitaire : (row['Unit Price'] || '—');
-                    const amountHT  = row.montant_ht   != null ? row.montant_ht   : (row.Amount || '—');
+                    const price     = rawLineValue(row, 'unit_price', row.prix_unitaire != null ? row.prix_unitaire : (row['Unit Price'] || '—'));
+                    const amountHT  = rawLineValue(row, 'amount', row.montant_ht != null ? row.montant_ht : (row.Amount || '—'));
                     const vatRate   = row.taux_tva     != null ? `${row.taux_tva}%` : '—';
                     const amountTTC = row.montant_ttc  != null ? row.montant_ttc  : '—';
 
@@ -506,10 +513,10 @@
                         <td>${desc}</td>
                         <td style="text-align: center;">${qty}</td>
                         <td style="text-align: center;">${um}</td>
-                        <td>${typeof price === 'number' ? price.toFixed(2) : price}</td>
-                        <td>${typeof amountHT === 'number' ? amountHT.toFixed(2) : amountHT}</td>
+                        <td>${typeof price === 'number' ? fmtAmount(price) : price}</td>
+                        <td>${typeof amountHT === 'number' ? fmtAmount(amountHT) : amountHT}</td>
                         <td style="text-align: center; color: #f0883e;">${vatRate}</td>
-                        <td style="font-weight: 600; color: var(--accent-blue);">${typeof amountTTC === 'number' ? amountTTC.toFixed(2) : amountTTC}</td>
+                        <td style="font-weight: 600; color: var(--accent-blue);">${typeof amountTTC === 'number' ? fmtAmount(amountTTC) : amountTTC}</td>
                     `;
                     tbody.appendChild(tr);
                 });

@@ -170,11 +170,11 @@ async def process_document(
             taux_tva = _to_float(get_cell(row, "vat", "tva", "الضريبة"))
             montant_tva = None
             if montant_ht and taux_tva:
-                montant_tva = round(montant_ht * taux_tva / 100.0, 2)
+                montant_tva = round(montant_ht * taux_tva / 100.0, 3)
             montant_ttc = _to_float(get_cell(row, "gross worth", "montant ttc", "total ttc",
                                               "الاجمالي", "المجموع"))
             if montant_ttc is None and montant_ht and montant_tva is not None:
-                montant_ttc = round(montant_ht + montant_tva, 2)
+                montant_ttc = round(montant_ht + montant_tva, 3)
 
             donnees_brutes = {}
             for col, cell in row.items():

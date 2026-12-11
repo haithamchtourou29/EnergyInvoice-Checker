@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.auth import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
+from app.pipeline.validation.steg_rules import failed_as_warnings
 from app.models.document import Document
 from app.models.extraction import Facture, LigneFacture
 from app.models.user import Utilisateur
@@ -452,7 +453,7 @@ async def update_facture(
     warnings = []
     for idx, line in enumerate(facture.lignes):
         if line.quantite is not None and line.prix_unitaire is not None and line.montant_ht is not None:
-            expected_line = round(float(line.quantite) * float(line.prix_unitaire), 2)
+            expected_line = round(float(line.quantite) * float(line.prix_unitaire), 3)
             actual_line = float(line.montant_ht)
             if abs(actual_line - expected_line) > 0.05:
                 warnings.append({
@@ -469,7 +470,7 @@ async def update_facture(
 
     line_amounts = [float(l.montant_ht) for l in facture.lignes if l.montant_ht is not None]
     if ht is not None and line_amounts:
-        lines_sum = round(sum(line_amounts), 2)
+        lines_sum = round(sum(line_amounts), 3)
         if abs(ht - lines_sum) > 0.05:
             warnings.append({
                 "severity": "CRITICAL",
@@ -481,15 +482,21 @@ async def update_facture(
 
     delta = None
     if ht is not None and ttc is not None:
-        delta = round(abs((ht + tva) - ttc), 2)
+        delta = round(abs((ht + tva) - ttc), 3)
         if delta > 0.05:
             warnings.append({
                 "severity": "CRITICAL",
                 "code": "INVALID_TOTAL",
                 "field": "total",
                 "row_index": None,
-                "message": f"Total déclaré ({ttc}) != Sous-total + Taxes ({round(ht + tva, 2)})",
+                "message": f"Total déclaré ({ttc}) != Sous-total + Taxes ({round(ht + tva, 3)})",
             })
+
+    # Facture STEG : les rubriques (6) à (19) ne sont pas éditables ici ; une anomalie
+    # détectée à l'extraction (ex. montant à payer faux) reste donc signalée.
+    steg = ((facture.document_consensus or {}).get("financial_report") or {}).get("steg")
+    if steg:
+        warnings += failed_as_warnings(steg.get("controles") or [])
 
     if not warnings:
         facture.statut_validation = "valide"

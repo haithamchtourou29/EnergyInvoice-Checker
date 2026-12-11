@@ -148,7 +148,7 @@ Dashboard après évaluation : 16 factures, 12 valides, 4 anomalies, **taux 75.0
 
 | Suite | Résultat |
 |---|---|
-| `run_all_tests.py` (tests unitaires) | 16/16 OK |
+| `run_all_tests.py` (tests unitaires) | 21/21 OK |
 | `test_phase2_lineage.py` (traçabilité) | 9/9 OK |
 | `test_new_validation.py` (FinancialReconciliator) | OK |
 | `test_num_conversion.py` (formats numériques) | OK |
@@ -316,7 +316,7 @@ Tests :
 ```powershell
 cd "C:\Users\LENOVO\Desktop\Projects\Projet Web 2IDSD\P33_EnergyInvoice_Checker\05_tests"
 $env:PYTHONPATH = "..\01_backend"
-python run_all_tests.py          # 16/16
+python run_all_tests.py          # 21/21
 python test_phase2_lineage.py    # 9/9
 python test_new_validation.py
 python test_num_conversion.py
@@ -336,5 +336,5 @@ python test_num_conversion.py
 | Tolérance | ±0.05 |
 | Rendu / OCR | 300 DPI → image ≤ 1600 px → détecteur PaddleOCR ≤ 960 px |
 | Gain CPU | ≈ −40 % (29 s → 17.5 s), sorties identiques |
-| Tests | 16/16 · 9/9 · E2E API 35/35 · E2E Playwright + Edge 35/35 (0 erreur console) |
+| Tests | 21/21 · 9/9 · E2E API 35/35 · E2E Playwright + Edge 35/35 (0 erreur console) |
 | Anomalies | fac_004 TTC 150 vs 144 · fac_008 HT 265 vs Σ 240 · fac_011 TTC 315 vs 297.50 · fac_016 45 × 2.00 = 90 vs 110 |

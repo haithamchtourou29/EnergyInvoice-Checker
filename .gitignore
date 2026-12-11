@@ -24,3 +24,7 @@ Thumbs.db
 .vscode/
 .claude/settings.local.json
 .idea/
+
+# Jeu de test STEG (50 images, ~23 Mo) et factures réelles personnelles
+03_data/test_steg/
+Fact_Réel/

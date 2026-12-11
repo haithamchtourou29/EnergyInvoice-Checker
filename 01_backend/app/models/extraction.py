@@ -21,10 +21,10 @@ class Facture(Base):
     iban:               Mapped[str | None]      = mapped_column(Text, nullable=True)
 
     # Montants
-    sous_total:         Mapped[Decimal | None]  = mapped_column(Numeric(15, 2), nullable=True)
-    taxe:               Mapped[Decimal | None]  = mapped_column(Numeric(15, 2), nullable=True)
-    remise:             Mapped[Decimal | None]  = mapped_column(Numeric(15, 2), nullable=True)
-    total:              Mapped[Decimal | None]  = mapped_column(Numeric(15, 2), nullable=True)
+    sous_total:         Mapped[Decimal | None]  = mapped_column(Numeric(15, 3), nullable=True)
+    taxe:               Mapped[Decimal | None]  = mapped_column(Numeric(15, 3), nullable=True)
+    remise:             Mapped[Decimal | None]  = mapped_column(Numeric(15, 3), nullable=True)
+    total:              Mapped[Decimal | None]  = mapped_column(Numeric(15, 3), nullable=True)
 
     # Validation
     score_confiance:    Mapped[Decimal]         = mapped_column(Numeric(4, 3), nullable=False, default=0.0)
@@ -59,11 +59,11 @@ class LigneFacture(Base):
 
     description:    Mapped[str | None]      = mapped_column(Text, nullable=True)
     quantite:       Mapped[Decimal | None]  = mapped_column(Numeric(12, 4), nullable=True)
-    prix_unitaire:  Mapped[Decimal | None]  = mapped_column(Numeric(15, 2), nullable=True)
-    montant_ht:     Mapped[Decimal | None]  = mapped_column(Numeric(15, 2), nullable=True)
+    prix_unitaire:  Mapped[Decimal | None]  = mapped_column(Numeric(15, 3), nullable=True)
+    montant_ht:     Mapped[Decimal | None]  = mapped_column(Numeric(15, 3), nullable=True)
     taux_tva:       Mapped[Decimal | None]  = mapped_column(Numeric(6, 2), nullable=True)
-    montant_tva:    Mapped[Decimal | None]  = mapped_column(Numeric(15, 2), nullable=True)
-    montant_ttc:    Mapped[Decimal | None]  = mapped_column(Numeric(15, 2), nullable=True)
+    montant_tva:    Mapped[Decimal | None]  = mapped_column(Numeric(15, 3), nullable=True)
+    montant_ttc:    Mapped[Decimal | None]  = mapped_column(Numeric(15, 3), nullable=True)
     donnees_brutes: Mapped[dict | None]     = mapped_column(JSONB, nullable=True)
 
     valide:         Mapped[bool]            = mapped_column(Boolean, nullable=False, default=True)

@@ -1,0 +1,64 @@
+/* Panneau « Contrôles STEG » (/ui et /split-screen) */
+
+.steg-controls {
+    margin: 1rem 0 1.2rem;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 0.85rem;
+}
+
+.steg-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.6rem 0.9rem;
+    font-weight: 600;
+}
+
+.steg-head-ok { background: rgba(35, 134, 54, 0.15); color: #3fb950; }
+.steg-head-fail { background: rgba(248, 81, 73, 0.15); color: #f85149; }
+
+.steg-amounts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: #30363d;
+}
+
+.steg-amount {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0.9rem;
+    background: #161b22;
+    color: #8b949e;
+}
+
+.steg-amount strong { color: #e6edf3; font-variant-numeric: tabular-nums; }
+
+.steg-table { width: 100%; border-collapse: collapse; }
+
+.steg-table th {
+    text-align: left;
+    padding: 0.4rem 0.6rem;
+    color: #8b949e;
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    border-bottom: 1px solid #30363d;
+}
+
+.steg-table td {
+    padding: 0.35rem 0.6rem;
+    border-bottom: 1px solid #21262d;
+    color: #c9d1d9;
+}
+
+.steg-table .steg-rule { color: #8b949e; }
+.steg-table .steg-num { text-align: right; font-variant-numeric: tabular-nums; }
+.steg-table tr.steg-fail td { background: rgba(248, 81, 73, 0.08); color: #f85149; }
+
+@media (max-width: 900px) {
+    .steg-amounts { grid-template-columns: 1fr; }
+}

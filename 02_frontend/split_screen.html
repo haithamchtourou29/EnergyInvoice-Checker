@@ -8,6 +8,7 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/split_screen.css?v=1">
+    <link rel="stylesheet" href="/static/css/steg-controls.css?v=1">
 </head>
 
 <body>
@@ -182,14 +183,14 @@
                     <tbody id="itemsTableBody">
                         <tr>
                             <td><input class="table-input" value="Consommation Électricité (kWh)" oninput="recalcTotals()"></td>
-                            <td><input class="table-input qty-input" style="text-align: center;" type="number" step="0.01" value="500" oninput="recalcTotals()"></td>
-                            <td><input class="table-input price-input" style="text-align: right;" type="number" step="0.01" value="0.20" oninput="recalcTotals()"></td>
+                            <td><input class="table-input qty-input" style="text-align: center;" type="number" step="0.001" value="500" oninput="recalcTotals()"></td>
+                            <td><input class="table-input price-input" style="text-align: right;" type="number" step="0.001" value="0.20" oninput="recalcTotals()"></td>
                             <td style="text-align: right; font-weight: 600; color: var(--text-heading);" class="line-total">100.00</td>
                         </tr>
                         <tr>
                             <td><input class="table-input" value="Abonnement Compteur &amp; Redevance" oninput="recalcTotals()"></td>
-                            <td><input class="table-input qty-input" style="text-align: center;" type="number" step="0.01" value="1" oninput="recalcTotals()"></td>
-                            <td><input class="table-input price-input" style="text-align: right;" type="number" step="0.01" value="20.00" oninput="recalcTotals()"></td>
+                            <td><input class="table-input qty-input" style="text-align: center;" type="number" step="0.001" value="1" oninput="recalcTotals()"></td>
+                            <td><input class="table-input price-input" style="text-align: right;" type="number" step="0.001" value="20.00" oninput="recalcTotals()"></td>
                             <td style="text-align: right; font-weight: 600; color: var(--text-heading);" class="line-total">20.00</td>
                         </tr>
                     </tbody>
@@ -200,25 +201,28 @@
             <div class="totals-card" onmouseenter="highlightBBox('bbox-totals')" onmouseleave="unhighlightBBox('bbox-totals')">
                 <div class="total-box">
                     <span>Sous-Total HT</span>
-                    <input type="number" step="0.01" id="inputSubtotal" class="table-input" style="font-size:1.1rem;font-weight:700;color:var(--text-heading);" value="120.00" oninput="checkDiscrepancy()">
+                    <input type="number" step="0.001" id="inputSubtotal" class="table-input" style="font-size:1.1rem;font-weight:700;color:var(--text-heading);" value="120.00" oninput="checkDiscrepancy()">
                 </div>
                 <div class="total-box">
                     <span>Montant TVA</span>
-                    <input type="number" step="0.01" id="inputTax" class="table-input" style="font-size:1.1rem;font-weight:700;color:#f0883e;" value="24.00" oninput="checkDiscrepancy()">
+                    <input type="number" step="0.001" id="inputTax" class="table-input" style="font-size:1.1rem;font-weight:700;color:#f0883e;" value="24.00" oninput="checkDiscrepancy()">
                 </div>
                 <div class="total-box">
                     <span>Montant Total TTC</span>
-                    <input type="number" step="0.01" id="inputTotal" class="table-input" style="font-size:1.1rem;font-weight:700;color:var(--accent-blue);" value="144.00" oninput="checkDiscrepancy()">
+                    <input type="number" step="0.001" id="inputTotal" class="table-input" style="font-size:1.1rem;font-weight:700;color:var(--accent-blue);" value="144.00" oninput="checkDiscrepancy()">
                 </div>
                 <button class="btn-validate" onclick="saveAndValidate()">
                     <span>💾</span> Enregistrer &amp; Valider
                 </button>
             </div>
+
+            <div id="stegControls" class="steg-controls" style="display: none;"></div>
         </div>
 
     </div>
 
-    <script src="/static/js/split_screen.js?v=1"></script>
+    <script src="/static/js/steg-controls.js?v=1"></script>
+    <script src="/static/js/split_screen.js?v=3"></script>
 </body>
 
 </html>

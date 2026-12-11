@@ -190,7 +190,7 @@ Le jeton JWT est conservé dans `localStorage` (`ocr_jwt`) et envoyé en `Author
   (8 vectorielles ReportLab, 8 scannées raster) et `03_data/ground_truth/ground_truth.json`
   (12 conformes, 4 anomalies : `fac_004`, `fac_008`, `fac_011`, `fac_016`).
 - Tests : depuis `05_tests/` avec `$env:PYTHONPATH = "..\01_backend"` :
-  `python run_all_tests.py` (16), `python test_phase2_lineage.py` (9),
+  `python run_all_tests.py` (21), `python test_phase2_lineage.py` (9),
   `python test_new_validation.py`, `python test_num_conversion.py`.
 - Évaluation : `cd 04_evaluation/metrics; python run_evaluation.py` (serveur démarré, `EVAL_API_URL`
   pour changer d'adresse). Dépose les 16 factures en `ppocr`, calcule F1 sur HT / TVA / TTC (± 0,05),

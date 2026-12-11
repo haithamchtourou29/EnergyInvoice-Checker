@@ -8,6 +8,7 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/index.css?v=1">
+    <link rel="stylesheet" href="/static/css/steg-controls.css?v=1">
 </head>
 
 <body>
@@ -210,7 +211,7 @@
                     <val id="invSubtotal" style="color: var(--text-heading);">-</val>
                 </div>
                 <div class="card">
-                    <label>TVA</label>
+                    <label>TVA &amp; taxes</label>
                     <val id="invTax" style="color: #f0883e;">-</val>
                 </div>
                 <div class="card">
@@ -218,6 +219,8 @@
                     <val id="invTotal" style="color: var(--accent-blue);">-</val>
                 </div>
             </div>
+
+            <div id="stegControls" class="steg-controls" style="display: none;"></div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; flex-wrap: wrap; gap: 0.6rem;">
                 <h3 style="color: var(--text-heading); font-size: 1.05rem; margin: 0;">Tableau des Lignes Produit Reconstruit</h3>
@@ -288,7 +291,8 @@
 
     </main>
 
-    <script src="/static/js/index.js?v=1"></script>
+    <script src="/static/js/steg-controls.js?v=1"></script>
+    <script src="/static/js/index.js?v=3"></script>
 </body>
 
 

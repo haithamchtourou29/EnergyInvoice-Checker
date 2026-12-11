@@ -21,7 +21,7 @@ Projet P33 — Projet Web & IA, 2IDSD · Soutenance le 12 décembre 2026
 5. [Configuration](#5-configuration)
 6. [Interfaces et API](#6-interfaces-et-api)
 7. [Règles métier](#7-règles-métier)
-8. [Jeu de données](#8-jeu-de-données)
+8. [Jeu de données](#8-jeu-de-données) · [Factures réelles STEG](#factures-réelles-steg)
 9. [Tests](#9-tests)
 10. [Évaluation et résultats](#10-évaluation-et-résultats)
 11. [Structure du dépôt](#11-structure-du-dépôt)
@@ -209,12 +209,32 @@ Régénération (depuis la racine) :
 python 03_data\generate_energy_dataset.py
 ```
 
+### Factures réelles STEG
+
+Les factures téléchargées depuis l'espace client STEG (`espace.steg.com.tn`) sont des PDF avec
+couche texte, dont la mise en page (index de compteur, redevances fixes, rubriques numérotées,
+taxes multiples, texte bilingue français / arabe) est très différente des factures synthétiques.
+Elles sont reconnues automatiquement et lues directement dans la couche texte
+(`01_backend/app/pipeline/extraction/steg_extractor.py`), sans OCR : extraction exacte en moins
+d'une seconde. Tout autre document suit le pipeline PP-OCR.
+
+| Donnée STEG | Champ extrait |
+|-------------|---------------|
+| Lignes de consommation (kWh × P.U.) et redevances fixes (mois × puissance × P.U.) | Lignes, avec taux de TVA |
+| Rubriques « Services » (ex. Prosol) | Ligne de service |
+| Total Consommation & Services — rubrique (14) | Sous-total HT |
+| TOTAL TAXES — rubrique (15) : TVA (10) + contributions (6)–(9) | TVA & taxes |
+| MONTANT TOTAL — rubrique (16) | Total TTC |
+
+Les trois contrôles financiers s'appliquent à l'identique. Exemple réel :
+882 × 0,341 = 300,762 ; 300,762 + 9,800 + 314,510 = 625,072 (HT) ; 625,072 + 54,909 = 679,981 (TTC).
+
 ## 9. Tests
 
 ```powershell
 cd 05_tests
 $env:PYTHONPATH = "..\01_backend"
-python run_all_tests.py          # 16 tests unitaires
+python run_all_tests.py          # 21 tests unitaires (dont 5 sur les factures STEG réelles)
 python test_phase2_lineage.py    # 9 tests de traçabilité (lineage)
 python test_new_validation.py    # scénarios du FinancialReconciliator
 python test_num_conversion.py    # conversion des nombres

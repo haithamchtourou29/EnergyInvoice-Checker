@@ -16,7 +16,9 @@ from app.pipeline.engines.base import ExtractionResult
 from app.pipeline.pdf_converter import resolve_image
 from app.pipeline.ocr.paddle_engine import PaddleOCREngine, is_remote_mode
 from app.pipeline.extraction.invoice_extractor import InvoiceExtractor
+from app.pipeline.extraction.steg_extractor import read_pdf_text, is_steg_invoice, extract_steg
 from app.pipeline.validation import FinancialReconciliator
+from app.pipeline.validation.steg_rules import check_steg_controls, failed_as_warnings
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +29,26 @@ class PPOCRPipeline:
     async def run(self, image_path: str, image_bytes: bytes) -> ExtractionResult:
         t0 = time.perf_counter()
 
+        # ── 0a. Facture réelle STEG : lecture directe de la couche texte ──
+        # Exacte et instantanée ; tout autre document suit le chemin OCR.
+        steg_details = None
+        lineage = None
+        if image_bytes[:5] == b"%PDF-" or str(image_path).lower().endswith(".pdf"):
+            pdf_text = read_pdf_text(image_path)
+            if is_steg_invoice(pdf_text):
+                lineage, steg_details = extract_steg(pdf_text)
+
+        if lineage is not None:
+            ocr_rows = []
+            ocr_engine_name = "Couche texte PDF (gabarit STEG)"
+            endpoint = "local (sans OCR)"
+        else:
+            lineage, ocr_rows, ocr_engine_name, endpoint = await self._run_ocr(image_path, image_bytes)
+
+        return self._finalize(lineage, ocr_rows, ocr_engine_name, endpoint, t0, steg_details)
+
+    async def _run_ocr(self, image_path: str, image_bytes: bytes):
+        """Chemin standard : PDF → image → PaddleOCR → InvoiceExtractor."""
         # ── 0. Conversion PDF → Image (si nécessaire) ─────────────────────
         effective_bytes, source_hint = resolve_image(image_path, image_bytes)
         if source_hint == "pdf":
@@ -67,7 +89,9 @@ class PPOCRPipeline:
             endpoint = "localhost (CPU)"
 
         logger.info(f"[PPOCR-PIPELINE] OCR terminé: {len(ocr_rows)} rows via {ocr_engine_name}")
+        return lineage, ocr_rows, ocr_engine_name, endpoint
 
+    def _finalize(self, lineage, ocr_rows, ocr_engine_name, endpoint, t0, steg_details=None) -> ExtractionResult:
         # ── 3. Validation financière & Scoring ────────────────────────────
         def get_val(field_name: str):
             f = getattr(lineage, field_name, None)
@@ -95,6 +119,8 @@ class PPOCRPipeline:
                 ]
             },
         }
+        if steg_details:
+            flat_dict["steg"] = steg_details
         reconciliator = FinancialReconciliator(tolerance=0.05)
         reconciled = reconciliator.reconcile_invoice(flat_dict)
 
@@ -133,6 +159,28 @@ class PPOCRPipeline:
                 "valid": True,
             }
 
+        # ── 4. Contrôles propres aux factures STEG (rubriques (6) à (19)) ──
+        warnings = list(reconciled.get("validation_warnings", []))
+        summary = reconciled.get("validation_summary")
+        financial_failed = reconciled.get("financial_validation") == "FAILED"
+        if steg_details:
+            controls = check_steg_controls(steg_details)
+            steg_failed = failed_as_warnings(controls)
+            warnings += steg_failed
+            financial_failed = financial_failed or bool(steg_failed)
+            n_ok = sum(1 for c in controls if c["ok"])
+            n_ver = sum(1 for c in controls if c["ok"] is not None)
+            summary = (f"{summary or ''} Contrôles STEG : {n_ok}/{n_ver} conformes"
+                       + (f", {len(steg_failed)} anomalie(s)." if steg_failed else ".")).strip()
+            fin_report = {**fin_report, "steg": {
+                "controles": controls,
+                "montants": {k: steg_details.get(k) for k in (
+                    "total_electricite", "total_gaz", "total_services", "total_conso_services",
+                    "contribution_cl", "contribution_rtt", "fte_electricite", "fte_gaz", "tva_seule",
+                    "total_taxes", "montant_total", "arrieres", "paiements_precedents", "montant_a_payer",
+                    "periode_du", "periode_au", "date_limite")},
+            }}
+
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
 
         logger.info(
@@ -142,7 +190,7 @@ class PPOCRPipeline:
 
         return ExtractionResult(
             engine_used="ppocr",
-            engine_used_label="PP-OCRv4 (PaddleOCR)",
+            engine_used_label="PP-OCRv4 (PaddleOCR) · gabarit STEG" if steg_details else "PP-OCRv4 (PaddleOCR)",
             ocr_engine=ocr_engine_name,
             vlm_engine=None,
             endpoint_called=endpoint,
@@ -158,9 +206,9 @@ class PPOCRPipeline:
             total=get_val("total"),
             items=lineage.items,
             confidence=api_score,
-            validation_status="valide" if (api_score >= 0.90 and reconciled.get("financial_validation") != "FAILED") else "a_verifier",
-            validation_summary=reconciled.get("validation_summary"),
-            warnings=reconciled.get("validation_warnings", []),
+            validation_status="valide" if (api_score >= 0.90 and not financial_failed) else "a_verifier",
+            validation_summary=summary,
+            warnings=warnings,
             financial_report=fin_report,
             field_confidences=field_confidences,
             lineage=lineage,

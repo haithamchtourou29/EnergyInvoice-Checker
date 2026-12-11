@@ -2,6 +2,7 @@
 
 let currentZoom = 1.0;
 let currentDocId = null;
+let currentSteg = null;   // contrôles STEG de la facture affichée (financial_report.steg)
 let currentPreviewUrl = null;
 
 function getAuthHeaders() {
@@ -78,6 +79,10 @@ function checkDiscrepancy() {
         pill.className = 'status-pill status-discrepancy';
         pillIcon.innerText = '🚨';
         pillText.innerText = `ANOMALIE LIGNES≠HT (Δ = ${linesDelta.toFixed(2)})`;
+    } else if (stegFailures(currentSteg).length > 0) {
+        pill.className = 'status-pill status-discrepancy';
+        pillIcon.innerText = '🚨';
+        pillText.innerText = `ANOMALIE STEG : ${stegFailures(currentSteg).map(c => c.libelle).join(', ')}`;
     } else {
         pill.className = 'status-pill status-reconciled';
         pillIcon.innerText = '✅';
@@ -95,11 +100,11 @@ function recalcTotals() {
         const price = parseFloat(row.querySelector('.price-input').value) || 0;
         const total = qty * price;
         sumHT += total;
-        row.querySelector('.line-total').innerText = total.toFixed(2);
+        row.querySelector('.line-total').innerText = stegFmt(total);
     });
 
     if (rows.length > 0 && sumHT > 0) {
-        document.getElementById('inputSubtotal').value = sumHT.toFixed(2);
+        document.getElementById('inputSubtotal').value = stegFmt(sumHT);
     }
     checkDiscrepancy();
 }
@@ -117,9 +122,9 @@ function addNewLine(desc = 'Nouvelle Ligne Énergie', qty = 1, price = 0, explic
     const lineTotal = explicitTotal != null ? Number(explicitTotal) : (Number(qty) || 0) * (Number(price) || 0);
     tr.innerHTML = `
         <td><input class="table-input" oninput="recalcTotals()"></td>
-        <td><input class="table-input qty-input" style="text-align: center;" type="number" step="0.01" oninput="recalcTotals()"></td>
-        <td><input class="table-input price-input" style="text-align: right;" type="number" step="0.01" oninput="recalcTotals()"></td>
-        <td style="text-align: right; font-weight: 600; color: var(--text-heading);" class="line-total">${lineTotal.toFixed(2)}</td>
+        <td><input class="table-input qty-input" style="text-align: center;" type="number" step="0.001" oninput="recalcTotals()"></td>
+        <td><input class="table-input price-input" style="text-align: right;" type="number" step="0.001" oninput="recalcTotals()"></td>
+        <td style="text-align: right; font-weight: 600; color: var(--text-heading);" class="line-total">${stegFmt(lineTotal)}</td>
     `;
     tr.querySelectorAll('input')[0].value = desc;
     tr.querySelectorAll('input')[1].value = qty;
@@ -146,7 +151,7 @@ async function saveAndValidate() {
             description: inputs[0].value,
             quantite: qty,
             prix_unitaire: price,
-            montant_ht: Number((qty * price).toFixed(2))
+            montant_ht: Number((qty * price).toFixed(3))
         });
     });
 
@@ -198,17 +203,19 @@ async function loadRealDocument(docId) {
     document.getElementById('inputClient').value = f.client || '';
     document.getElementById('inputIban').value = f.iban || '';
 
-    document.getElementById('inputSubtotal').value = f.sous_total != null ? Number(f.sous_total).toFixed(2) : '';
-    document.getElementById('inputTax').value = f.taxe != null ? Number(f.taxe).toFixed(2) : '';
-    document.getElementById('inputTotal').value = f.total != null ? Number(f.total).toFixed(2) : '';
+    document.getElementById('inputSubtotal').value = f.sous_total != null ? stegFmt(Number(f.sous_total)) : '';
+    document.getElementById('inputTax').value = f.taxe != null ? stegFmt(Number(f.taxe)) : '';
+    document.getElementById('inputTotal').value = f.total != null ? stegFmt(Number(f.total)) : '';
+    currentSteg = (f.financial_report || {}).steg || null;
+    renderStegControls('stegControls', currentSteg);
 
     const tbody = document.getElementById('itemsTableBody');
     tbody.innerHTML = '';
     if (Array.isArray(f.lignes) && f.lignes.length > 0) {
         f.lignes.forEach(l => {
             const q = l.quantite != null ? l.quantite : 1;
-            const p = l.prix_unitaire != null ? l.prix_unitaire : (l.montant_ht || 0);
-            addNewLine(l.description || 'Ligne facture', q, p, l.montant_ht);
+            const p = rawLineValue(l, 'unit_price', l.prix_unitaire != null ? l.prix_unitaire : (l.montant_ht || 0));
+            addNewLine(l.description || 'Ligne facture', q, p, rawLineValue(l, 'amount', l.montant_ht));
         });
     }
 

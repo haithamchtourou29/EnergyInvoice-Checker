@@ -71,7 +71,7 @@ Racine : `P33_EnergyInvoice_Checker`
    - BUG CONNU : ligne 178 fait `self.assertEqual(len(lin.table["rows"]), 1)` -> `AttributeError: 'DocumentLineage' object has no attribute 'table'`.
    - CORRECTION : Sur `DocumentLineage`, l'attribut est `lin.items`. Corrige pour vérifier `len(lin.items) == 1` ET appelle aussi `TableExtractor().extract(df)` directement pour vérifier `len(table.rows) == 1` (garantissant que `"Montant Net HT: 99.00"`, `"TVA (19%): 18.81"` et `"Net a payer TTC: 117.81"` sont bien exclus du tableau).
 2. Exécute depuis `05_tests/` (avec `$env:PYTHONPATH = "..\01_backend"`):
-   - `python run_all_tests.py` -> DOIT passer **16/16 OK** (exit code 0)
+   - `python run_all_tests.py` -> DOIT passer **21/21 OK** (exit code 0)
    - `python test_phase2_lineage.py` -> DOIT passer **9/9 PASS**
    - `python test_new_validation.py` -> DOIT passer **5/5 PASS**
    - `python test_num_conversion.py` -> DOIT passer **ALL TESTS PASSED**
