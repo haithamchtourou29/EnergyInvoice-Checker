@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EnergyInvoice Checker — Dashboard KPIs & Anomalies</title>
+    <title>EnergyInvoice Checker — Tableau de bord</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Chart.js servi en local (démo hors-ligne) ; repli CDN si le fichier est absent -->
@@ -21,37 +21,35 @@
             <span>⚡</span> EnergyInvoice Checker — P33
         </div>
         <div class="nav-links">
-            <a href="/ui" class="nav-btn">📄 Espace Extraction</a>
-            <a href="/split-screen" class="nav-btn">⚡ Vue Split-Screen</a>
-            <a href="/docs" class="nav-btn" target="_blank">📚 Swagger API</a>
+            <a href="/ui" class="nav-btn">Extraction</a>
+            <a href="/split-screen" class="nav-btn">Split-screen</a>
+            <a href="/docs" class="nav-btn" target="_blank">API</a>
             <div class="user-badge">
                 <div class="avatar" id="dashAvatar">E</div>
-                <span id="dashUserLabel" style="font-weight: 600; color: var(--text-heading);">Session Active</span>
+                <span id="dashUserLabel" style="font-weight: 600; color: var(--text-heading);">Session active</span>
             </div>
         </div>
     </nav>
 
     <!-- Header Section -->
     <div class="page-header">
-        <h1>📊 Tableau de Bord &amp; Contrôle des Factures d'Énergie</h1>
-        <p>Statistiques temps réel issues de PostgreSQL : volume traité, détection d'anomalies HT/TVA/TTC et scores de confiance.</p>
+        <h1>Tableau de bord des factures d'énergie</h1>
+        <p>Factures importées, anomalies détectées et confiance de lecture.</p>
     </div>
 
     <!-- KPI Grid -->
     <div class="kpi-grid">
         <div class="kpi-card">
             <div class="kpi-header">
-                <span class="kpi-title">Factures Analysées</span>
-                <span class="kpi-icon">📑</span>
+                <span class="kpi-title">Factures analysées</span>
             </div>
             <div class="kpi-val" id="kpiTotal">—</div>
-            <div class="kpi-trend" id="kpiTotalSub">Base PostgreSQL</div>
+            <div class="kpi-trend" id="kpiTotalSub">—</div>
         </div>
 
         <div class="kpi-card">
             <div class="kpi-header">
-                <span class="kpi-title">Taux de Cohérence</span>
-                <span class="kpi-icon">✅</span>
+                <span class="kpi-title">Taux de validation</span>
             </div>
             <div class="kpi-val" style="color: #3fb950;" id="kpiValidRate">—</div>
             <div class="kpi-trend" id="kpiAnomalyCount">0 anomalie détectée</div>
@@ -59,34 +57,32 @@
 
         <div class="kpi-card">
             <div class="kpi-header">
-                <span class="kpi-title">Temps Moyen d'Analyse</span>
-                <span class="kpi-icon">⚡</span>
+                <span class="kpi-title">Temps moyen de lecture</span>
             </div>
             <div class="kpi-val" style="color: var(--accent-blue);" id="kpiAvgTime">—</div>
-            <div class="kpi-trend">PaddleOCR + Réconciliation</div>
+            <div class="kpi-trend">Lecture et contrôles</div>
         </div>
 
         <div class="kpi-card">
             <div class="kpi-header">
-                <span class="kpi-title">Score Pondéré Moyen</span>
-                <span class="kpi-icon">🎯</span>
+                <span class="kpi-title">Confiance moyenne</span>
             </div>
             <div class="kpi-val" style="color: var(--accent-purple);" id="kpiAvgScore">—</div>
-            <div class="kpi-trend">Weighted Scorer</div>
+            <div class="kpi-trend">Score de lecture</div>
         </div>
     </div>
 
     <!-- Charts Section -->
     <div class="charts-grid">
         <div class="chart-card">
-            <h3>📈 Conformité Financière des Factures</h3>
+            <h3>Factures validées et à vérifier</h3>
             <div style="height: 280px; position: relative;">
                 <canvas id="monthlyChart"></canvas>
             </div>
         </div>
 
         <div class="chart-card">
-            <h3>🏭 Factures par Fournisseur</h3>
+            <h3>Factures par fournisseur</h3>
             <div style="height: 280px; position: relative; display: flex; align-items: center; justify-content: center;">
                 <canvas id="supplierChart"></canvas>
             </div>
@@ -96,7 +92,7 @@
     <!-- Recent Documents Table -->
     <div class="table-card">
         <h3>
-            <span>📋 Factures d'Énergie Contrôlées</span>
+            <span>Factures contrôlées</span>
             <span style="font-size: 0.85rem; font-weight: 500; color: var(--text-muted);" id="tableSyncStatus">Chargement depuis l'API...</span>
         </h3>
         <table class="custom-table">
@@ -118,7 +114,7 @@
         </table>
     </div>
 
-    <script src="/static/js/format.js?v=1"></script>
+    <script src="/static/js/format.js?v=2"></script>
     <script src="/static/js/dashboard.js?v=2"></script>
 </body>
 

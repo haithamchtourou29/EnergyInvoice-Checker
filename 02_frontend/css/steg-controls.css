@@ -63,6 +63,9 @@
     .steg-amounts { grid-template-columns: 1fr; }
 }
 
-/* Contrôle non vérifiable (facture intermédiaire, FTE au prorata…) : ni conforme, ni anomalie */
+/* Code couleur commun : vert = conforme, rouge = anomalie, gris = non vérifiable
+   (facture intermédiaire, FTE au prorata…) */
+.steg-table td.steg-icon { width: 1.6rem; text-align: center; font-weight: 700; }
+.steg-ok td.steg-icon { color: #3fb950; }
+.steg-fail td.steg-icon { color: #f85149; }
 .steg-na td { color: #8b949e; font-style: italic; }
-.steg-na td:first-child { opacity: 0.7; }

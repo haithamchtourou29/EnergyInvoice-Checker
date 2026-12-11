@@ -50,16 +50,16 @@ function renderStegControls(containerId, steg) {
     ].map(([k, v]) => `<div class="steg-amount"><span>${k}</span><strong>${fmtDT(v)}</strong></div>`).join('');
 
     const rows = steg.controles.map(c => {
-        const icon = c.ok === true ? '✅' : (c.ok === false ? '🚨' : '➖');
-        const cls = c.ok === false ? 'steg-fail' : (c.ok === null ? 'steg-na' : '');
-        return `<tr class="${cls}"><td>${icon}</td><td>${c.libelle}</td><td class="steg-rule">${c.regle}</td>
+        const icon = c.ok === true ? '✓' : (c.ok === false ? '✗' : '–');
+        const cls = c.ok === false ? 'steg-fail' : (c.ok === null ? 'steg-na' : 'steg-ok');
+        return `<tr class="${cls}"><td class="steg-icon">${icon}</td><td>${c.libelle}</td><td class="steg-rule">${c.regle}</td>
                 <td class="steg-num">${stegValeur(c.attendu, c.code)}</td><td class="steg-num">${stegValeur(c.lu, c.code)}</td></tr>`;
     }).join('');
 
     box.style.display = 'block';
     box.innerHTML = `
         <div class="steg-head ${fails.length ? 'steg-head-fail' : 'steg-head-ok'}">
-            <span>🧾 Contrôles STEG — ${okCount}/${checked} conformes</span>
+            <span>Contrôles STEG : ${okCount}/${checked} conformes</span>
             <span>${fails.length ? `${fails.length} anomalie${fails.length > 1 ? 's' : ''}` : 'Facture cohérente'}</span>
         </div>
         <div class="steg-amounts">${recap}</div>

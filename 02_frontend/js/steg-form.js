@@ -100,7 +100,7 @@ function sfPvSection() {
         ${sfField('Index nouveau', 'العداد الجديد', `photovoltaique.${k}.nouveau`, 'num')}
         ${sfField('Quantité (kWh)', 'الكمية', `photovoltaique.${k}.quantite`, 'num')}</div>`;
     return `<div class="sf-sub sf-pv" id="sfPv" ${pv.actif ? '' : 'hidden'}>
-        <div class="sf-subhead">☀️ Photovoltaïque / autoproduction BT (PROSOL Elec) <span class="sf-ar" dir="rtl" lang="ar">الإنتاج الذاتي للكهرباء</span></div>
+        <div class="sf-subhead">Photovoltaïque / autoproduction BT (PROSOL Elec) <span class="sf-ar" dir="rtl" lang="ar">الإنتاج الذاتي للكهرباء</span></div>
         <div class="sf-grid">
             ${sfField(L.puissance_kwc || 'Puissance PV (kWc)', 'القدرة المركزة', 'photovoltaique.puissance_kwc', 'num')}
             ${sfField(L.compteur || 'N° compteur bidirectionnel', 'رقم العداد ثنائي الاتجاه', 'photovoltaique.compteur')}
@@ -155,7 +155,7 @@ function renderStegForm(donnees, champs) {
             ${sfLineTable('gaz.lignes', 'Lignes de consommation')}
             ${sfLineTable('gaz.redevances', 'Redevances fixes (5) — المعاليم القارة')}
             <div class="sf-grid sf-total">${sfField('Total Gaz (12)', 'مجموع الغاز', 'gaz.total', 'money')}</div>
-            <div class="sf-band">🧾 Services <span class="sf-ar" dir="rtl" lang="ar">خدمات</span></div>
+            <div class="sf-band">Services <span class="sf-ar" dir="rtl" lang="ar">خدمات</span></div>
             ${sfServicesTable()}
             <div class="sf-grid sf-total">${sfField('Total Services (13)', 'مجموع الخدمات', 'services.total', 'money')}
                 ${sfField('Total Consommation &amp; Services (14)', 'مجموع الإستهلاك والخدمات', 'total_conso_services', 'money')}</div>`),
@@ -261,11 +261,11 @@ function stegUpdatePill(controles) {
     const pill = document.getElementById('reconciliationPill');
     if (ko.length) {
         pill.className = 'status-pill status-discrepancy';
-        document.getElementById('pillIcon').innerText = '🚨';
+        document.getElementById('pillIcon').innerText = '!';
         document.getElementById('pillText').innerText = `À vérifier : ${ko.map(c => c.libelle).join(', ')}`;
     } else {
         pill.className = 'status-pill status-reconciled';
-        document.getElementById('pillIcon').innerText = '✅';
+        document.getElementById('pillIcon').innerText = '✓';
         document.getElementById('pillText').innerText = 'Conforme : tous les contrôles STEG passent';
     }
 }

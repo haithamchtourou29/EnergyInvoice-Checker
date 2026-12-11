@@ -4,11 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EnergyInvoice Checker : Extraction OCR et Détection d'Anomalies de Factures d'Énergie</title>
+    <title>EnergyInvoice Checker — Extraction</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/index.css?v=2">
-    <link rel="stylesheet" href="/static/css/steg-controls.css?v=2">
+    <link rel="stylesheet" href="/static/css/steg-controls.css?v=3">
 </head>
 
 <body>
@@ -93,36 +93,36 @@
     <nav class="top-nav" aria-label="Navigation principale">
         <div class="brand">⚡ EnergyInvoice Checker <span style="font-size:0.75rem;color:var(--accent-blue);font-weight:600;">P33</span></div>
         <div class="nav-links">
-            <a href="/ui" class="nav-btn active">📄 Extraction &amp; Contrôle</a>
-            <a href="/dashboard" class="nav-btn">📊 Dashboard KPIs</a>
-            <a href="/split-screen" class="nav-btn">⚡ Vue Split-Screen</a>
-            <a href="/docs" class="nav-btn" target="_blank">📚 Swagger API</a>
+            <a href="/ui" class="nav-btn active">Extraction</a>
+            <a href="/dashboard" class="nav-btn">Tableau de bord</a>
+            <a href="/split-screen" class="nav-btn">Split-screen</a>
+            <a href="/docs" class="nav-btn" target="_blank">API</a>
         </div>
     </nav>
 
     <header class="header">
         <h1>EnergyInvoice Checker</h1>
-        <p>Extraction OCR et Détection d'Anomalies de Factures d'Énergie (HT / TVA / TTC)</p>
+        <p>Lecture des factures d'électricité et de gaz, et contrôle des montants (HT, TVA, TTC)</p>
     </header>
 
     <main class="container">
 
         <!-- 1. ENGINE SELECTION -->
         <div class="engine-section">
-            <div class="engine-title"><span>🤖</span> Moteur d'extraction :</div>
+            <div class="engine-title">Moteur d'extraction</div>
 
             <div class="engine-grid" style="grid-template-columns: 1fr;">
                 <div class="engine-card selected-ppocr" id="cardPPOCR" onclick="selectEngine('ppocr')">
                     <div>
                         <div class="card-header">
                             <h3>PP-OCRv4 (PaddleOCR)</h3>
-                            <span class="badge-local" id="ppocrBadge">Local & Ultra-Rapide ⚡</span>
+                            <span class="badge-local" id="ppocrBadge">CPU local</span>
                         </div>
                         <p class="engine-desc">OCR traditionnel léger + règles géométriques de tableaux.</p>
                     </div>
                     <div class="engine-details">
-                        <div class="detail-item">💻 <strong>Hébergement :</strong> CPU Local.</div>
-                        <div class="detail-item">⏱️ <strong>Vitesse :</strong> PDF : &lt; 1 s · Image : 1 à 4 min (CPU)</div>
+                        <div class="detail-item"><strong>Hébergement :</strong> CPU local</div>
+                        <div class="detail-item"><strong>Vitesse :</strong> PDF : &lt; 1 s · Image : 1 à 4 min (CPU)</div>
                     </div>
                 </div>
 
@@ -144,13 +144,12 @@
             <!-- Live Camera Scan -->
             <div class="camera-box">
                 <span style="font-size: 2.5rem; display: block; margin-bottom: 0.5rem;" id="camIcon">📷</span>
-                <h3 style="font-size: 1.05rem; margin-bottom: 0.5rem;">Scanner avec la Caméra</h3>
+                <h3 style="font-size: 1.05rem; margin-bottom: 0.5rem;">Scanner avec la caméra</h3>
                 <video id="videoPreview" autoplay playsinline></video>
                 <canvas id="canvasSnap"></canvas>
                 <div style="display: flex; gap: 0.5rem;" id="camControls">
-                    <button class="btn btn-camera" id="startCamBtn" onclick="startCamera()">Ouvrir la Caméra</button>
-                    <button class="btn" id="snapCamBtn" onclick="captureAndProcess()" style="display: none;">📷 Capturer
-                        & Analyser</button>
+                    <button class="btn btn-camera" id="startCamBtn" onclick="startCamera()">Ouvrir la caméra</button>
+                    <button class="btn" id="snapCamBtn" onclick="captureAndProcess()" style="display: none;">Capturer et analyser</button>
                 </div>
             </div>
         </div>
@@ -166,7 +165,7 @@
         <div class="results" id="resultsBlock">
             <div class="results-header">
                 <div>
-                    <h2 style="color: var(--text-heading); font-size: 1.3rem;">Résultats d'Extraction & Validation</h2>
+                    <h2 style="color: var(--text-heading); font-size: 1.3rem;">Résultats de la lecture</h2>
                     <span id="extractorTag" style="color: var(--text-muted); font-size: 0.85rem;"></span>
                 </div>
                 <span class="status-badge" id="confidenceBadge"></span>
@@ -174,7 +173,7 @@
 
             <!-- Panneau Alertes & Détection d'Anomalies Financières -->
             <div class="anomaly-box ok" id="anomalyAlertBox" role="alert" style="display:none;">
-                <strong id="anomalyTitle">✅ Cohérence financière vérifiée</strong>
+                <strong id="anomalyTitle"></strong>
                 <div id="anomalySummary" style="font-size: 0.88rem; margin-top: 0.25rem;"></div>
                 <ul class="anomaly-list" id="anomalyList"></ul>
             </div>
@@ -222,19 +221,19 @@
             <div id="stegControls" class="steg-controls" style="display: none;"></div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; flex-wrap: wrap; gap: 0.6rem;">
-                <h3 style="color: var(--text-heading); font-size: 1.05rem; margin: 0;">Tableau des Lignes Produit Reconstruit</h3>
+                <h3 style="color: var(--text-heading); font-size: 1.05rem; margin: 0;">Lignes de la facture</h3>
                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                     <a id="openSplitBtn" href="/split-screen" class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; background: rgba(240, 136, 62, 0.15); border: 1px solid #f0883e; color: #f0883e; text-decoration: none;">
-                        ⚡ Ouvrir en Split-Screen
+                        Ouvrir en split-screen
                     </a>
                     <button class="btn" onclick="exportDocument('csv')" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; background: rgba(56, 139, 253, 0.15); border: 1px solid var(--accent-blue); color: var(--accent-blue); cursor: pointer;">
-                        📥 Exporter CSV
+                        Exporter CSV
                     </button>
                     <button class="btn" onclick="exportDocument('excel')" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; background: rgba(35, 134, 54, 0.2); border: 1px solid var(--success); color: #3fb950; cursor: pointer;">
-                        📊 Exporter Excel (.xlsx)
+                        Exporter Excel
                     </button>
                     <button class="btn" onclick="exportDocument('json')" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; background: rgba(188, 140, 255, 0.15); border: 1px solid var(--accent-purple); color: var(--accent-purple); cursor: pointer;">
-                        📄 Exporter JSON
+                        Exporter JSON
                     </button>
                 </div>
             </div>
@@ -243,7 +242,7 @@
                     <thead>
                         <tr>
                             <th>N°</th>
-                            <th>Description / Article</th>
+                            <th>Description</th>
                             <th>Qté</th>
                             <th>UM</th>
                             <th>Prix unitaire (DT)</th>
@@ -259,7 +258,7 @@
 
         <!-- 4. DIAGNOSTIC PANEL -->
         <div class="diagnostic-panel" id="diagnosticPanel" style="display:none">
-            <h3>🔍 Diagnostic d'extraction complet</h3>
+            <h3>Diagnostic de lecture</h3>
             <div class="diag-grid">
                 <div class="diag-item"><label>Moteur utilisé</label><val id="diagUsed">—</val></div>
                 <div class="diag-item"><label>Moteur OCR</label><val id="diagOcr">—</val></div>
@@ -270,7 +269,7 @@
             </div>
 
             <div id="diagConfidencesBlock" style="margin-top: 1rem;">
-                <h4 style="color: var(--text-heading); font-size: 0.95rem; margin-bottom: 0.5rem;">📊 Précision et Confiance par Champ</h4>
+                <h4 style="color: var(--text-heading); font-size: 0.95rem; margin-bottom: 0.5rem;">Confiance par champ</h4>
                 <div style="overflow-x: auto;">
                     <table class="res-table" style="font-size: 0.85rem;">
                         <thead>
@@ -288,8 +287,8 @@
 
     </main>
 
-    <script src="/static/js/format.js?v=1"></script>
-    <script src="/static/js/steg-controls.js?v=3"></script>
+    <script src="/static/js/format.js?v=2"></script>
+    <script src="/static/js/steg-controls.js?v=4"></script>
     <script src="/static/js/index.js?v=4"></script>
 </body>
 

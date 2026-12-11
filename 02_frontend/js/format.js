@@ -1,6 +1,6 @@
 // Formats d'affichage (Tunisie) et messages lisibles, partagés par toutes les pages.
 
-const ESPACE_MILLIERS = ' ';
+const ESPACE_MILLIERS = '\u00a0';  // espace insécable (l'espace fine n'existe pas dans la police Outfit)
 
 function fmtNombre(v, decimales = 3) {
     if (v == null || v === '' || isNaN(Number(v))) return '—';

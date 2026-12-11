@@ -71,23 +71,23 @@ function checkDiscrepancy() {
 
     if (delta > 0.05) {
         pill.className = 'status-pill status-discrepancy';
-        pillIcon.innerText = '🚨';
+        pillIcon.innerText = '!';
         pillText.innerText = `HT + TVA ne donne pas le TTC (écart ${fmtDT(delta)})`;
     } else if (hasLineCalcError) {
         pill.className = 'status-pill status-discrepancy';
-        pillIcon.innerText = '🚨';
+        pillIcon.innerText = '!';
         pillText.innerText = 'Une ligne ne correspond pas à quantité × prix unitaire';
     } else if (rows.length > 0 && linesDelta > 0.05) {
         pill.className = 'status-pill status-discrepancy';
-        pillIcon.innerText = '🚨';
+        pillIcon.innerText = '!';
         pillText.innerText = `La somme des lignes ne donne pas le HT (écart ${fmtDT(linesDelta)})`;
     } else if (stegFailures(currentSteg).length > 0) {
         pill.className = 'status-pill status-discrepancy';
-        pillIcon.innerText = '🚨';
+        pillIcon.innerText = '!';
         pillText.innerText = `À vérifier : ${stegFailures(currentSteg).map(c => c.libelle).join(', ')}`;
     } else {
         pill.className = 'status-pill status-reconciled';
-        pillIcon.innerText = '✅';
+        pillIcon.innerText = '✓';
         pillText.innerText = 'Conforme : HT + TVA = TTC';
     }
 }
@@ -138,7 +138,7 @@ async function saveAndValidate() {
     const btn = document.querySelector('.btn-validate');
     if (!currentDocId) {
         checkDiscrepancy();
-        btn.innerHTML = '<span>✅</span> Validation Démo effectuée';
+        btn.innerHTML = 'Démo validée';
         return;
     }
     if (stegMode) return saveSteg();
@@ -227,7 +227,7 @@ async function loadRealDocument(docId) {
     if (!res.ok) return;
     const f = await res.json();
 
-    document.getElementById('docLabel').innerHTML = `📄 Document #${docId} : <code>${f.numero_facture || 'Facture'}</code>`;
+    document.getElementById('docLabel').innerHTML = `Document #${docId} : <code>${f.numero_facture || 'Facture'}</code>`;
     document.getElementById('metaEngine').textContent = f.extracteur_utilise || 'PP-OCRv4';
     document.getElementById('metaConfidence').textContent = `${fmtNombre(Number(f.score_confiance || 0) * 100, 1)} %`;
 
@@ -245,7 +245,7 @@ async function loadRealDocument(docId) {
     renderStegControls('stegControls', currentSteg);
     setStegMode(!!(currentSteg && currentSteg.donnees));
     if (stegMode) {
-        document.querySelector('#stegSummary .btn-validate').innerHTML = '<span>💾</span> Enregistrer &amp; Valider';
+        document.querySelector('#stegSummary .btn-validate').innerHTML = 'Enregistrer et valider';
         document.querySelector('#stegSummary .btn-validate').style.background = '';
         renderStegForm(currentSteg.donnees, currentSteg.controles_champs || []);
     }
