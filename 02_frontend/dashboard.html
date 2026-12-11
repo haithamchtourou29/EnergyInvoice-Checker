@@ -10,7 +10,7 @@
     <!-- Chart.js servi en local (démo hors-ligne) ; repli CDN si le fichier est absent -->
     <script src="/static/assets/chart.umd.min.js"></script>
     <script src="/static/js/chart-fallback.js"></script>
-    <link rel="stylesheet" href="/static/css/dashboard.css?v=1">
+    <link rel="stylesheet" href="/static/css/dashboard.css?v=2">
 </head>
 
 <body>
@@ -105,11 +105,11 @@
                     <th>N° Facture</th>
                     <th>Fournisseur</th>
                     <th>Date</th>
-                    <th>Montant HT</th>
-                    <th>TVA</th>
-                    <th>Total TTC</th>
+                    <th>Montant HT (DT)</th>
+                    <th>TVA (DT)</th>
+                    <th>Total TTC (DT)</th>
                     <th>Moteur</th>
-                    <th>Statut &amp; Action</th>
+                    <th>Statut</th>
                 </tr>
             </thead>
             <tbody id="recentInvoicesBody">
@@ -118,7 +118,8 @@
         </table>
     </div>
 
-    <script src="/static/js/dashboard.js?v=1"></script>
+    <script src="/static/js/format.js?v=1"></script>
+    <script src="/static/js/dashboard.js?v=2"></script>
 </body>
 
 </html>

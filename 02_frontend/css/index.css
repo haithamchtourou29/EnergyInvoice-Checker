@@ -693,3 +693,18 @@
             border-color: var(--accent-blue);
             color: var(--accent-blue);
         }
+
+/* Badge de statut : vert = validé, rouge = à vérifier */
+.status-badge.status-ok { background: rgba(35, 134, 54, 0.2); color: #3fb950; border-color: rgba(63, 185, 80, 0.4); }
+.status-badge.status-ko { background: rgba(248, 81, 73, 0.18); color: #f85149; border-color: rgba(248, 81, 73, 0.4); }
+#statusMsg.status-error {
+    color: #f85149;
+    background: rgba(248, 81, 73, 0.1);
+    border: 1px solid rgba(248, 81, 73, 0.4);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    max-width: 640px;
+    margin: 1rem auto 0;
+}
+table.res-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.anomaly-list li[title] { cursor: help; }

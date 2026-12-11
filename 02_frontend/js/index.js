@@ -62,8 +62,8 @@ function fmtAmount(v) {
                 });
 
                 if (!res.ok) {
-                    const err = await res.json();
-                    throw new Error(err.detail || `Erreur ${res.status}`);
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(res.status === 401 ? 'E-mail ou mot de passe incorrect.' : messageErreur(res.status, err.detail, false));
                 }
 
                 const data = await res.json();
@@ -73,7 +73,7 @@ function fmtAmount(v) {
                 onAuthSuccess(email);
 
             } catch (e) {
-                showAuthError('❌ ' + e.message);
+                showAuthError(e.message);
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'Se connecter →';
@@ -106,7 +106,7 @@ function fmtAmount(v) {
                 if (!res.ok) {
                     const err = await res.json();
                     if (res.status === 409) {
-                        showAuthError('❌ Cette adresse e-mail est déjà utilisée. Redirection vers la connexion...');
+                        showAuthError('Cette adresse e-mail est déjà utilisée. Redirection vers la connexion…');
                         setTimeout(() => {
                             document.getElementById('loginEmail').value = email;
                             switchTab('login');
@@ -116,7 +116,7 @@ function fmtAmount(v) {
                     throw new Error(err.detail || `Erreur ${res.status}`);
                 }
 
-                showAuthSuccess('✅ Compte créé ! Connexion automatique...');
+                showAuthSuccess('Compte créé. Connexion automatique…');
                 setTimeout(() => {
                     document.getElementById('regNom').value      = '';
                     document.getElementById('regEmail').value    = '';
@@ -128,7 +128,7 @@ function fmtAmount(v) {
                 }, 1200);
 
             } catch (e) {
-                showAuthError('❌ ' + e.message);
+                showAuthError(e.message);
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'Créer mon compte →';
@@ -241,8 +241,8 @@ function fmtAmount(v) {
                 const ppocrBadge = document.getElementById('ppocrBadge');
                 if (ppocrBadge) {
                     ppocrBadge.innerText = ppocr.available
-                        ? `✅ ${ppocr.mode === 'kaggle_gpu' ? 'Kaggle GPU' : 'CPU Local'}`
-                        : `⚠️ ${ppocr.reason || 'Indisponible'}`;
+                        ? `Disponible · ${ppocr.mode === 'kaggle_gpu' ? 'GPU Kaggle' : 'CPU local'}`
+                        : `Indisponible${ppocr.reason ? ' : ' + ppocr.reason : ''}`;
                 }
 
             } catch (e) {
@@ -311,40 +311,44 @@ function fmtAmount(v) {
                 alert('Le fichier dépasse la limite autorisée de 20 Mo.');
                 return;
             }
+            const estImage = !lowerName.endsWith('.pdf');
+            const debut = Date.now();
+            const texteAttente = estImage
+                ? "Lecture de l'image… cela peut prendre 1 à 4 minutes (OCR sur processeur)."
+                : 'Lecture du PDF…';
             spinner.style.display = 'block';
             statusMsg.style.display = 'block';
-            const engineLabels = {
-                'ppocr': 'PP-OCRv4'
-            };
-            const engineLabel = engineLabels[selectedEngine] || selectedEngine;
-            statusMsg.innerText = `Traitement en cours avec ${engineLabel}...`;
+            statusMsg.classList.remove('status-error');
+            statusMsg.innerText = texteAttente;
+            const chrono = setInterval(() => {
+                statusMsg.innerText = `${texteAttente} (${Math.round((Date.now() - debut) / 1000)} s)`;
+            }, 1000);
             resultsBlock.style.display = 'none';
             document.getElementById('diagnosticPanel').style.display = 'none';
-
-            // Afficher le moteur choisi dans le diagnostic dès le début
-            document.getElementById('diagChosen').innerText = engineLabel;
 
             const formData = new FormData();
             formData.append('file', file);
             formData.append('extractor_type', selectedEngine);
 
+            let erreur = null;
             try {
-                const apiUrl = getApiUrl('/documents/upload');
-                const response = await fetch(apiUrl, { method: 'POST', body: formData });
-
+                const response = await fetch(getApiUrl('/documents/upload'), { method: 'POST', body: formData });
                 if (!response.ok) {
-                    const errBody = await response.json();
-                    throw new Error(errBody.detail || `Erreur HTTP ${response.status}`);
+                    const errBody = await response.json().catch(() => ({}));
+                    erreur = messageErreur(response.status, errBody.detail, estImage);
+                } else {
+                    displayResults(await response.json());
                 }
-
-                const data = await response.json();
-                displayResults(data);
-
             } catch (err) {
-                alert(`Erreur lors de l'extraction : ${err.message}`);
+                erreur = messageErreur(0, '', estImage);
             } finally {
+                clearInterval(chrono);
                 spinner.style.display = 'none';
-                statusMsg.style.display = 'none';
+                statusMsg.style.display = erreur ? 'block' : 'none';
+                if (erreur) {
+                    statusMsg.classList.add('status-error');
+                    statusMsg.innerText = erreur;
+                }
             }
         }
 
@@ -363,7 +367,7 @@ function fmtAmount(v) {
                 });
                 if (!res.ok) {
                     const err = await res.json().catch(() => ({}));
-                    throw new Error(err.detail || `Erreur HTTP ${res.status}`);
+                    throw new Error(messageErreur(res.status, err.detail, false));
                 }
                 const blob = await res.blob();
                 const downloadUrl = window.URL.createObjectURL(blob);
@@ -376,7 +380,7 @@ function fmtAmount(v) {
                 a.remove();
                 window.URL.revokeObjectURL(downloadUrl);
             } catch (err) {
-                alert(`Échec du téléchargement ${type.toUpperCase()} : ${err.message}`);
+                alert(`Export ${type === 'excel' ? 'Excel' : type.toUpperCase()} impossible. ${err.message}`);
             }
         }
 
@@ -386,143 +390,134 @@ function fmtAmount(v) {
             if (splitBtn && _currentDocId) {
                 splitBtn.href = `/split-screen?doc_id=${_currentDocId}`;
             }
-
-            // ── Champs facture ────────────────────────────────────────────────
-            document.getElementById('invNumber').innerText  = data.numero_facture || 'N/A';
-            document.getElementById('invSeller').innerText  = data.vendeur || 'N/A';
-            document.getElementById('invClient').innerText  = data.client || 'N/A';
-            document.getElementById('invDate').innerText    = data.date_facture || 'N/A';
-            document.getElementById('invIban').innerText    = data.iban || 'N/A';
-            document.getElementById('invSubtotal').innerText = data.sous_total != null ? fmtAmount(data.sous_total) : 'N/A';
-            document.getElementById('invTax').innerText     = data.taxe != null      ? fmtAmount(data.taxe)      : 'N/A';
-            document.getElementById('invTotal').innerText   = data.total != null     ? fmtAmount(data.total)     : 'N/A';
+            afficherChamps(data);
             renderStegControls('stegControls', (data.financial_report || {}).steg);
+            afficherAlertes(data);
+            afficherEntete(data);
+            afficherDiagnostic(data);
+            afficherLignes(data);
+            resultsBlock.style.display = 'block';
+        }
 
-            // ── Panneau Alertes & Détection d'Anomalies ───────────────────────
+        function afficherChamps(data) {
+            const set = (id, v) => { document.getElementById(id).innerText = v; };
+            set('invNumber', data.numero_facture || '—');
+            set('invSeller', data.vendeur || '—');
+            set('invClient', data.client || '—');
+            set('invDate', fmtDate(data.date_facture));
+            set('invIban', data.iban || '—');
+            // IBAN sans objet sur une facture STEG (paiement par CCP ou au guichet)
+            document.getElementById('invIban').closest('.card').style.display = data.iban ? '' : 'none';
+            set('invSubtotal', fmtDT(data.sous_total));
+            set('invTax', fmtDT(data.taxe));
+            set('invTotal', fmtDT(data.total));
+        }
+
+        function afficherAlertes(data) {
             const alertBox = document.getElementById('anomalyAlertBox');
-            const anomalyTitle = document.getElementById('anomalyTitle');
-            const anomalySummary = document.getElementById('anomalySummary');
-            const anomalyList = document.getElementById('anomalyList');
+            if (!alertBox) return;
             const warnings = Array.isArray(data.avertissements) ? data.avertissements : [];
             const hasCriticalFin = warnings.some(w => w && ['INVALID_TOTAL', 'INVALID_SUBTOTAL', 'INVALID_LINE_TOTAL'].includes(w.code));
+            const isDocValid = (data.statut_validation === 'valide') && !hasCriticalFin;
 
-            if (alertBox) {
-                alertBox.style.display = 'block';
-                anomalyList.innerHTML = '';
-                anomalySummary.textContent = data.resume_validation || '';
-                const isDocValid = (data.statut_validation === 'valide') && !hasCriticalFin;
-                if (isDocValid) {
-                    alertBox.className = 'anomaly-box ok';
-                    anomalyTitle.textContent = warnings.length === 0
-                        ? '✅ Aucune anomalie détectée (HT + TVA = TTC conforme)'
-                        : `✅ Cohérence financière vérifiée (${warnings.length} remarque(s) mineure(s))`;
-                } else {
-                    alertBox.className = 'anomaly-box warn';
-                    anomalyTitle.textContent = hasCriticalFin
-                        ? `🚨 Anomalie financière critique détectée (${warnings.length} alerte(s))`
-                        : `⚠️ Vérification recommandée (${warnings.length} avertissement(s))`;
-                }
-                warnings.forEach(w => {
-                    const li = document.createElement('li');
-                    const sev = (w && w.severity) ? `[${w.severity}] ` : '';
-                    const code = (w && w.code) ? `${w.code} — ` : '';
-                    const msg = (w && w.message) ? w.message : String(w);
-                    li.textContent = sev + code + msg;
-                    anomalyList.appendChild(li);
-                });
-            }
+            alertBox.style.display = 'block';
+            alertBox.className = isDocValid ? 'anomaly-box ok' : 'anomaly-box warn';
+            document.getElementById('anomalyTitle').textContent = resumeFacture(data);
+            document.getElementById('anomalySummary').textContent = warnings.length
+                ? 'Survolez une ligne pour voir le code technique du contrôle.' : '';
 
-            const timingText = data.temps_traitement_s ? ` | ${data.temps_traitement_s}s` : '';
-            // Afficher le moteur RÉELLEMENT exécuté (depuis la réponse API, pas depuis selectedEngine)
-            const engineUsedLabel = data.extracteur_utilise || data.engine_used_label || selectedEngine;
-            document.getElementById('extractorTag').innerText = `Moteur utilisé : ${engineUsedLabel}${timingText}`;
+            const list = document.getElementById('anomalyList');
+            list.innerHTML = '';
+            warnings.forEach(w => {
+                const li = document.createElement('li');
+                li.textContent = phraseAlerte(w, data);
+                if (w && w.code) li.title = `${w.code} — ${w.message || ''}`;
+                list.appendChild(li);
+            });
+        }
 
-            const pct = (data.score_confiance * 100).toFixed(0);
-            const statut = (data.statut_validation || 'OK').toUpperCase();
+        function afficherEntete(data) {
+            const moteur = data.extracteur_utilise || data.engine_used_label || 'PP-OCRv4';
+            const t = data.temps_traitement_s;
+            const duree = t ? ` en ${fmtNombre(t, t < 10 ? 1 : 0)} s` : '';
+            document.getElementById('extractorTag').innerText = `Lu avec ${moteur}${duree}`;
+
+            const valide = data.statut_validation === 'valide';
             const badgeEl = document.getElementById('confidenceBadge');
-            badgeEl.innerText = `Score : ${pct}% (${statut})`;
-            badgeEl.style.background = data.statut_validation === 'valide' ? 'var(--success-glow)' : 'rgba(248,81,73,0.18)';
-            badgeEl.style.color = data.statut_validation === 'valide' ? '#3fb950' : '#f85149';
-            badgeEl.style.borderColor = data.statut_validation === 'valide' ? 'rgba(63,185,80,0.4)' : 'rgba(248,81,73,0.4)';
+            badgeEl.innerText = `Confiance ${fmtNombre((data.score_confiance || 0) * 100, 0)} % · ${libelleStatut(data.statut_validation)}`;
+            badgeEl.classList.toggle('status-ok', valide);
+            badgeEl.classList.toggle('status-ko', !valide);
+        }
 
-            // ── Diagnostic Panel Avancé ──────────────────────────────────────────────
-            // ── Diagnostic Panel ──────────────────────────────────────────────
+        function afficherDiagnostic(data) {
             const meta = data.document_consensus || {};
-            document.getElementById('diagUsed').innerText       = data.engine_used_label || data.extracteur_utilise || '—';
-            document.getElementById('diagOcr').innerText        = data.ocr_engine || '—';
-            document.getElementById('diagEndpoint').innerText   = data.endpoint_called || '—';
-            document.getElementById('diagDuration').innerText   = data.duration_ms ? `${data.duration_ms} ms` : (data.temps_traitement_s ? `${(data.temps_traitement_s * 1000).toFixed(0)} ms` : '—');
-            document.getElementById('diagConfidence').innerText = data.score_confiance != null ? `${(data.score_confiance * 100).toFixed(1)}%` : '—';
-            document.getElementById('diagFinValidation').innerText = data.statut_validation ? data.statut_validation.toUpperCase() : 'OK';
+            const ms = data.duration_ms || (data.temps_traitement_s ? data.temps_traitement_s * 1000 : null);
+            document.getElementById('diagUsed').innerText = data.engine_used_label || data.extracteur_utilise || '—';
+            document.getElementById('diagOcr').innerText = data.ocr_engine || '—';
+            document.getElementById('diagDuration').innerText = ms ? `${fmtNombre(ms / 1000, ms < 10000 ? 1 : 0)} s` : '—';
+            document.getElementById('diagConfidence').innerText = data.score_confiance != null ? `${fmtNombre(data.score_confiance * 100, 1)} %` : '—';
+            document.getElementById('diagFinValidation').innerText = libelleStatut(data.statut_validation);
+            document.getElementById('diagSummaryStatus').innerText = (data.sous_total != null && data.total != null) ? 'Trouvés' : 'Non trouvés';
 
-            const hasSummary = (data.sous_total != null && data.total != null);
-            document.getElementById('diagSummaryStatus').innerText = hasSummary ? 'DETECTED' : 'NOT_FOUND';
-
-            // Table confidences
-            const confs = data.field_confidences || (meta.field_confidences || {});
+            const confs = data.field_confidences || meta.field_confidences || {};
             const tbodyConf = document.getElementById('diagConfidencesBody');
             if (tbodyConf) {
                 tbodyConf.innerHTML = '';
                 const fieldsMap = {
-                    'invoice_number': 'N° Facture',
-                    'seller': 'Vendeur (Émetteur)',
-                    'buyer': 'Acheteur (Client)',
-                    'items': 'Lignes Produits',
-                    'summary': 'Récapitulatif Financier',
-                    'iban': 'Coordonnées IBAN'
+                    invoice_number: 'N° de facture',
+                    seller: 'Fournisseur',
+                    buyer: 'Client',
+                    items: 'Lignes de consommation',
+                    summary: 'Totaux',
+                    iban: 'IBAN',
                 };
                 for (const [key, label] of Object.entries(fieldsMap)) {
+                    if (key === 'iban' && !data.iban) continue;
                     const val = confs[key] != null ? confs[key] : 0.0;
-                    const pctConf = (val * 100).toFixed(0);
                     const isOk = val >= 0.70;
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
                         <td><strong>${label}</strong></td>
-                        <td>${pctConf}%</td>
-                        <td><span class="${isOk ? 'badge-local' : 'badge-unavailable'}" style="font-size:0.75rem;">${isOk ? '✅ VALIDATED' : '⚠️ CHECK'}</span></td>
+                        <td>${fmtNombre(val * 100, 0)} %</td>
+                        <td><span class="${isOk ? 'badge-local' : 'badge-unavailable'}" style="font-size:0.75rem;">${isOk ? 'Fiable' : 'À vérifier'}</span></td>
                     `;
                     tbodyConf.appendChild(tr);
                 }
             }
-
             document.getElementById('diagnosticPanel').style.display = 'block';
+        }
 
-            // ── Tableau lignes produits ───────────────────────────────────────
+        // Unité de mesure lue (colonne « UM ») : ne pas confondre avec unit_price
+        function uniteLigne(row) {
+            const brutes = row.donnees_brutes || {};
+            const cle = Object.keys(brutes).find(k => ['um', 'unite', 'unité', 'unit'].includes(k.toLowerCase()));
+            return (cle && brutes[cle] && brutes[cle].value) || '—';
+        }
+
+        function afficherLignes(data) {
             const tbody = document.getElementById('tableBody');
             tbody.innerHTML = '';
             const items = data.lignes || (data.table && data.table.rows ? data.table.rows : []);
-
-            if (items && items.length > 0) {
-                items.forEach((row, idx) => {
-                    const tr = document.createElement('tr');
-                    const no       = row.numero_ligne || (idx + 1);
-                    const desc     = row.description || row.Description || row.ITEM || '—';
-                    const qty      = row.quantite != null ? row.quantite : (row.Qty || row.Quantity || '—');
-                    let um = '—';
-                    if (row.donnees_brutes) {
-                        const umKey = Object.keys(row.donnees_brutes).find(k => k.toLowerCase() === 'um' || k.toLowerCase().includes('unit'));
-                        if (umKey && row.donnees_brutes[umKey]) um = row.donnees_brutes[umKey].value || '—';
-                    }
-                    const price     = rawLineValue(row, 'unit_price', row.prix_unitaire != null ? row.prix_unitaire : (row['Unit Price'] || '—'));
-                    const amountHT  = rawLineValue(row, 'amount', row.montant_ht != null ? row.montant_ht : (row.Amount || '—'));
-                    const vatRate   = row.taux_tva     != null ? `${row.taux_tva}%` : '—';
-                    const amountTTC = row.montant_ttc  != null ? row.montant_ttc  : '—';
-
-                    tr.innerHTML = `
-                        <td style="color: var(--text-muted); text-align: center;">${no}.</td>
-                        <td>${desc}</td>
-                        <td style="text-align: center;">${qty}</td>
-                        <td style="text-align: center;">${um}</td>
-                        <td>${typeof price === 'number' ? fmtAmount(price) : price}</td>
-                        <td>${typeof amountHT === 'number' ? fmtAmount(amountHT) : amountHT}</td>
-                        <td style="text-align: center; color: #f0883e;">${vatRate}</td>
-                        <td style="font-weight: 600; color: var(--accent-blue);">${typeof amountTTC === 'number' ? fmtAmount(amountTTC) : amountTTC}</td>
-                    `;
-                    tbody.appendChild(tr);
-                });
-            } else {
-                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--text-muted);">Aucune ligne de produit détectée</td></tr>';
+            if (!items || items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--text-muted);">Aucune ligne de consommation lue</td></tr>';
+                return;
             }
-
-            resultsBlock.style.display = 'block';
+            const montant = v => (typeof v === 'number' ? fmtNombre(v) : v);
+            items.forEach((row, idx) => {
+                const qty = row.quantite != null ? row.quantite : (row.Qty || row.Quantity);
+                const price = rawLineValue(row, 'unit_price', row.prix_unitaire != null ? row.prix_unitaire : (row['Unit Price'] || '—'));
+                const amountHT = rawLineValue(row, 'amount', row.montant_ht != null ? row.montant_ht : (row.Amount || '—'));
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="color: var(--text-muted); text-align: center;">${row.numero_ligne || (idx + 1)}</td>
+                    <td>${row.description || row.Description || row.ITEM || '—'}</td>
+                    <td style="text-align: center;">${qty != null ? fmtQte(qty) : '—'}</td>
+                    <td style="text-align: center;">${uniteLigne(row)}</td>
+                    <td class="num">${montant(price)}</td>
+                    <td class="num">${montant(amountHT)}</td>
+                    <td style="text-align: center; color: #f0883e;">${row.taux_tva != null ? `${row.taux_tva} %` : '—'}</td>
+                    <td class="num" style="font-weight: 600; color: var(--accent-blue);">${row.montant_ttc != null ? montant(row.montant_ttc) : '—'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
         }

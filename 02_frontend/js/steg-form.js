@@ -262,16 +262,16 @@ function stegUpdatePill(controles) {
     if (ko.length) {
         pill.className = 'status-pill status-discrepancy';
         document.getElementById('pillIcon').innerText = '🚨';
-        document.getElementById('pillText').innerText = `ANOMALIE STEG : ${ko.map(c => c.libelle).join(', ')}`;
+        document.getElementById('pillText').innerText = `À vérifier : ${ko.map(c => c.libelle).join(', ')}`;
     } else {
         pill.className = 'status-pill status-reconciled';
         document.getElementById('pillIcon').innerText = '✅';
-        document.getElementById('pillText').innerText = 'CONFORME — contrôles STEG';
+        document.getElementById('pillText').innerText = 'Conforme : tous les contrôles STEG passent';
     }
 }
 
 function stegUpdateSummary() {
-    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v == null || v === '' ? '—' : Number(v).toFixed(3); };
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = fmtNombre(v); };
     set('sum14', stegData.total_conso_services);
     set('sum15', stegData.taxes.total);
     set('sum16', stegData.montants.montant_total);

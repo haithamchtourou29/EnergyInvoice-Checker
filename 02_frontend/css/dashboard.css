@@ -297,3 +297,5 @@
             font-size: 0.8rem;
             font-weight: 600;
         }
+
+td.num { text-align: right; font-variant-numeric: tabular-nums; }

@@ -7,7 +7,7 @@
     <title>EnergyInvoice Checker : Extraction OCR et Détection d'Anomalies de Factures d'Énergie</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/index.css?v=1">
+    <link rel="stylesheet" href="/static/css/index.css?v=2">
     <link rel="stylesheet" href="/static/css/steg-controls.css?v=2">
 </head>
 
@@ -167,10 +167,9 @@
             <div class="results-header">
                 <div>
                     <h2 style="color: var(--text-heading); font-size: 1.3rem;">Résultats d'Extraction & Validation</h2>
-                    <span id="extractorTag" style="color: var(--text-muted); font-size: 0.85rem;">Moteur utilisé:
-                        PP-OCRv4</span>
+                    <span id="extractorTag" style="color: var(--text-muted); font-size: 0.85rem;"></span>
                 </div>
-                <span class="status-badge" id="confidenceBadge">Score: 100% (Valide)</span>
+                <span class="status-badge" id="confidenceBadge"></span>
             </div>
 
             <!-- Panneau Alertes & Détection d'Anomalies Financières -->
@@ -247,10 +246,10 @@
                             <th>Description / Article</th>
                             <th>Qté</th>
                             <th>UM</th>
-                            <th>Prix Unitaire</th>
-                            <th>Montant HT</th>
+                            <th>Prix unitaire (DT)</th>
+                            <th>Montant HT (DT)</th>
                             <th>TVA %</th>
-                            <th>Montant TTC</th>
+                            <th>Montant TTC (DT)</th>
                         </tr>
                     </thead>
                     <tbody id="tableBody"></tbody>
@@ -262,14 +261,12 @@
         <div class="diagnostic-panel" id="diagnosticPanel" style="display:none">
             <h3>🔍 Diagnostic d'extraction complet</h3>
             <div class="diag-grid">
-                <div class="diag-item"><label>Engine Selected</label><val id="diagChosen">—</val></div>
-                <div class="diag-item"><label>Engine Used</label><val id="diagUsed">—</val></div>
-                <div class="diag-item"><label>OCR Engine</label><val id="diagOcr">—</val></div>
-                <div class="diag-item"><label>Endpoint Used</label><val id="diagEndpoint">—</val></div>
-                <div class="diag-item"><label>Pipeline Time</label><val id="diagDuration">—</val></div>
-                <div class="diag-item"><label>Summary Status</label><val id="diagSummaryStatus">—</val></div>
-                <div class="diag-item"><label>Financial Validation</label><val id="diagFinValidation">—</val></div>
-                <div class="diag-item"><label>Weighted Score</label><val id="diagConfidence">—</val></div>
+                <div class="diag-item"><label>Moteur utilisé</label><val id="diagUsed">—</val></div>
+                <div class="diag-item"><label>Moteur OCR</label><val id="diagOcr">—</val></div>
+                <div class="diag-item"><label>Durée de lecture</label><val id="diagDuration">—</val></div>
+                <div class="diag-item"><label>Totaux</label><val id="diagSummaryStatus">—</val></div>
+                <div class="diag-item"><label>Statut</label><val id="diagFinValidation">—</val></div>
+                <div class="diag-item"><label>Score de confiance</label><val id="diagConfidence">—</val></div>
             </div>
 
             <div id="diagConfidencesBlock" style="margin-top: 1rem;">
@@ -279,7 +276,7 @@
                         <thead>
                             <tr>
                                 <th>Champ</th>
-                                <th>Niveau de Confiance</th>
+                                <th>Confiance</th>
                                 <th>Statut</th>
                             </tr>
                         </thead>
@@ -291,8 +288,9 @@
 
     </main>
 
-    <script src="/static/js/steg-controls.js?v=2"></script>
-    <script src="/static/js/index.js?v=3"></script>
+    <script src="/static/js/format.js?v=1"></script>
+    <script src="/static/js/steg-controls.js?v=3"></script>
+    <script src="/static/js/index.js?v=4"></script>
 </body>
 
 

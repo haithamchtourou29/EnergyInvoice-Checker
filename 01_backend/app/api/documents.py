@@ -182,9 +182,9 @@ async def upload_and_extract(
     # Read bytes
     try:
         file_bytes = await file.read()
-    except Exception as e:
-        import traceback
-        raise HTTPException(status_code=500, detail=f"FILE READ ERROR: {traceback.format_exc()}")
+    except Exception:
+        logger.exception("[API] Lecture du fichier impossible")
+        raise HTTPException(status_code=500, detail="Lecture du fichier impossible : réessayez l'import.")
 
     if len(file_bytes) > settings.MAX_FILE_SIZE_MB * 1024 * 1024:
         raise HTTPException(
@@ -195,9 +195,9 @@ async def upload_and_extract(
     # Save to disk
     try:
         saved_path = save_upload(file_bytes, file.filename or "upload")
-    except Exception as e:
-        import traceback
-        raise HTTPException(status_code=500, detail=f"SAVE ERROR: {traceback.format_exc()}")
+    except Exception:
+        logger.exception("[API] Enregistrement du fichier impossible")
+        raise HTTPException(status_code=500, detail="Enregistrement du fichier impossible sur le serveur.")
 
     # Create DB record
     doc = Document(
@@ -229,9 +229,10 @@ async def upload_and_extract(
                     await err_db.commit()
         except Exception:
             pass
+        # La trace complète reste dans les logs du serveur, pas dans la réponse
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"PIPELINE ERROR: {tb}",
+            detail="Lecture de la facture impossible.",
         )
 
     # ── Enrichir la réponse avec les métadonnées de traçabilité ─────────

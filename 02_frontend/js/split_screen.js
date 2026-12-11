@@ -61,9 +61,9 @@ function checkDiscrepancy() {
     });
     const linesDelta = rows.length > 0 ? Math.abs(linesSum - ht) : 0;
 
-    document.getElementById('invSheetSubtotal').innerText = ht.toFixed(2);
-    document.getElementById('invSheetTax').innerText = tva.toFixed(2);
-    document.getElementById('invSheetTotal').innerText = ttc.toFixed(2);
+    document.getElementById('invSheetSubtotal').innerText = fmtNombre(ht);
+    document.getElementById('invSheetTax').innerText = fmtNombre(tva);
+    document.getElementById('invSheetTotal').innerText = fmtNombre(ttc);
 
     const pill = document.getElementById('reconciliationPill');
     const pillIcon = document.getElementById('pillIcon');
@@ -72,23 +72,23 @@ function checkDiscrepancy() {
     if (delta > 0.05) {
         pill.className = 'status-pill status-discrepancy';
         pillIcon.innerText = '🚨';
-        pillText.innerText = `ANOMALIE HT+TVA≠TTC (Δ = ${delta.toFixed(2)})`;
+        pillText.innerText = `HT + TVA ne donne pas le TTC (écart ${fmtDT(delta)})`;
     } else if (hasLineCalcError) {
         pill.className = 'status-pill status-discrepancy';
         pillIcon.innerText = '🚨';
-        pillText.innerText = 'ANOMALIE CALCUL LIGNE';
+        pillText.innerText = 'Une ligne ne correspond pas à quantité × prix unitaire';
     } else if (rows.length > 0 && linesDelta > 0.05) {
         pill.className = 'status-pill status-discrepancy';
         pillIcon.innerText = '🚨';
-        pillText.innerText = `ANOMALIE LIGNES≠HT (Δ = ${linesDelta.toFixed(2)})`;
+        pillText.innerText = `La somme des lignes ne donne pas le HT (écart ${fmtDT(linesDelta)})`;
     } else if (stegFailures(currentSteg).length > 0) {
         pill.className = 'status-pill status-discrepancy';
         pillIcon.innerText = '🚨';
-        pillText.innerText = `ANOMALIE STEG : ${stegFailures(currentSteg).map(c => c.libelle).join(', ')}`;
+        pillText.innerText = `À vérifier : ${stegFailures(currentSteg).map(c => c.libelle).join(', ')}`;
     } else {
         pill.className = 'status-pill status-reconciled';
         pillIcon.innerText = '✅';
-        pillText.innerText = `CONFORME (Δ = ${delta.toFixed(2)})`;
+        pillText.innerText = 'Conforme : HT + TVA = TTC';
     }
 }
 
@@ -142,7 +142,7 @@ async function saveAndValidate() {
         return;
     }
     if (stegMode) return saveSteg();
-    btn.innerHTML = '<span>⏳</span> Sauvegarde dans PostgreSQL...';
+    btn.innerHTML = 'Enregistrement…';
     btn.style.background = '#1f6feb';
 
     const lignes = [];
@@ -176,16 +176,16 @@ async function saveAndValidate() {
             headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
             body: JSON.stringify(payload)
         });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (!res.ok) throw new Error(messageErreur(res.status, '', false));
         const updated = await res.json();
-        document.getElementById('inputTaxId').value = updated.statut_validation;
+        document.getElementById('inputTaxId').value = libelleStatut(updated.statut_validation);
         checkDiscrepancy();
-        btn.innerHTML = '<span>✅</span> Sauvegardé dans PostgreSQL !';
+        btn.innerHTML = 'Enregistré';
         btn.style.background = '#238636';
     } catch (e) {
-        btn.innerHTML = '<span>❌</span> Erreur sauvegarde';
+        btn.innerHTML = 'Échec de l\'enregistrement';
         btn.style.background = '#da3633';
-        alert('Erreur lors de la sauvegarde : ' + e.message);
+        alert('Enregistrement impossible. ' + e.message);
     }
 }
 
@@ -198,7 +198,7 @@ function setStegMode(on) {
 
 async function saveSteg() {
     const btn = document.querySelector('#stegSummary .btn-validate');
-    btn.innerHTML = '<span>⏳</span> Sauvegarde dans PostgreSQL...';
+    btn.innerHTML = 'Enregistrement…';
     btn.style.background = '#1f6feb';
     try {
         const res = await fetch(`/documents/${currentDocId}/facture`, {
@@ -206,18 +206,18 @@ async function saveSteg() {
             headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
             body: JSON.stringify({ donnees_steg: stegData })
         });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (!res.ok) throw new Error(messageErreur(res.status, '', false));
         const updated = await res.json();
         currentSteg = (updated.financial_report || {}).steg || currentSteg;
         renderStegControls('stegControls', currentSteg);
         stegApplyControls((currentSteg || {}).controles_champs || []);
         stegUpdatePill((currentSteg || {}).controles);
-        btn.innerHTML = `<span>✅</span> Sauvegardé — ${updated.statut_validation}`;
+        btn.innerHTML = `Enregistré · ${libelleStatut(updated.statut_validation)}`;
         btn.style.background = updated.statut_validation === 'valide' ? '#238636' : '#9e6a03';
     } catch (e) {
-        btn.innerHTML = '<span>❌</span> Erreur sauvegarde';
+        btn.innerHTML = 'Échec de l\'enregistrement';
         btn.style.background = '#da3633';
-        alert('Erreur lors de la sauvegarde : ' + e.message);
+        alert('Enregistrement impossible. ' + e.message);
     }
 }
 
@@ -229,12 +229,12 @@ async function loadRealDocument(docId) {
 
     document.getElementById('docLabel').innerHTML = `📄 Document #${docId} : <code>${f.numero_facture || 'Facture'}</code>`;
     document.getElementById('metaEngine').textContent = f.extracteur_utilise || 'PP-OCRv4';
-    document.getElementById('metaConfidence').textContent = `${(Number(f.score_confiance || 0) * 100).toFixed(1)}%`;
+    document.getElementById('metaConfidence').textContent = `${fmtNombre(Number(f.score_confiance || 0) * 100, 1)} %`;
 
     document.getElementById('inputNum').value = f.numero_facture || '';
     document.getElementById('inputDate').value = f.date_facture || '';
     document.getElementById('inputSeller').value = f.vendeur || '';
-    document.getElementById('inputTaxId').value = f.statut_validation || '';
+    document.getElementById('inputTaxId').value = libelleStatut(f.statut_validation);
     document.getElementById('inputClient').value = f.client || '';
     document.getElementById('inputIban').value = f.iban || '';
 
@@ -311,15 +311,14 @@ window.addEventListener('DOMContentLoaded', async () => {
                 stats.recent.forEach(item => {
                     const opt = document.createElement('option');
                     opt.value = item.document_id;
-                    const icon = item.statut_validation === 'valide' ? '✅' : '🚨';
-                    opt.textContent = `${icon} #${item.document_id} : ${item.numero_facture} — ${item.vendeur}`;
+                    opt.textContent = `#${item.document_id} · ${item.numero_facture || 'sans numéro'} · ${item.vendeur || ''} (${libelleStatut(item.statut_validation)})`;
                     select.appendChild(opt);
                 });
                 const initialId = targetDocId || stats.recent[0].document_id;
                 if (targetDocId && !Array.from(select.options).some(o => o.value === String(targetDocId))) {
                     const extraOpt = document.createElement('option');
                     extraOpt.value = String(targetDocId);
-                    extraOpt.textContent = `📄 Document #${targetDocId}`;
+                    extraOpt.textContent = `Document #${targetDocId}`;
                     select.prepend(extraOpt);
                 }
                 select.value = String(initialId);

@@ -15,6 +15,14 @@ function rawLineValue(line, key, fallback) {
     return (typeof v === 'number') ? v : fallback;
 }
 
+// Valeur d'un contrôle pour l'affichage : quantités sans décimales inutiles, montants en millimes,
+// dates ISO converties en jj/mm/aaaa.
+function stegValeur(v, code) {
+    if (v == null || v === '') return '—';
+    if (typeof v === 'string') return v.replace(/(\d{4})-(\d{2})-(\d{2})/g, '$3/$2/$1');
+    return /QUANTITE|INDEX/.test(code || '') ? fmtQte(v) : fmtNombre(v);
+}
+
 function stegFailures(steg) {
     return (steg && Array.isArray(steg.controles)) ? steg.controles.filter(c => c.ok === false) : [];
 }
@@ -39,20 +47,20 @@ function renderStegControls(containerId, steg) {
         ['Arriérés (17)', m.arrieres],
         ['Paiements précédents (18)', m.paiements_precedents],
         ['Montant à payer (19)', m.montant_a_payer],
-    ].map(([k, v]) => `<div class="steg-amount"><span>${k}</span><strong>${stegFmt(v)}</strong></div>`).join('');
+    ].map(([k, v]) => `<div class="steg-amount"><span>${k}</span><strong>${fmtDT(v)}</strong></div>`).join('');
 
     const rows = steg.controles.map(c => {
         const icon = c.ok === true ? '✅' : (c.ok === false ? '🚨' : '➖');
         const cls = c.ok === false ? 'steg-fail' : (c.ok === null ? 'steg-na' : '');
         return `<tr class="${cls}"><td>${icon}</td><td>${c.libelle}</td><td class="steg-rule">${c.regle}</td>
-                <td class="steg-num">${stegFmt(c.attendu)}</td><td class="steg-num">${stegFmt(c.lu)}</td></tr>`;
+                <td class="steg-num">${stegValeur(c.attendu, c.code)}</td><td class="steg-num">${stegValeur(c.lu, c.code)}</td></tr>`;
     }).join('');
 
     box.style.display = 'block';
     box.innerHTML = `
         <div class="steg-head ${fails.length ? 'steg-head-fail' : 'steg-head-ok'}">
             <span>🧾 Contrôles STEG — ${okCount}/${checked} conformes</span>
-            <span>${fails.length ? `${fails.length} anomalie(s)` : 'Facture cohérente'}</span>
+            <span>${fails.length ? `${fails.length} anomalie${fails.length > 1 ? 's' : ''}` : 'Facture cohérente'}</span>
         </div>
         <div class="steg-amounts">${recap}</div>
         <table class="steg-table">
