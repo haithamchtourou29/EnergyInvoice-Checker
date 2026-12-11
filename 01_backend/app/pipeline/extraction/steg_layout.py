@@ -588,7 +588,7 @@ def form_controls(d: dict) -> list:
                     "ok": abs(a - b) <= tol + 1e-9})
 
     def section_sum(sec):
-        rows = d[sec]["lignes"] + d[sec]["redevances"]
+        rows = lignes_montant(d[sec]["lignes"]) + d[sec]["redevances"]
         vals = [_f(r.get("montant_ht")) for r in rows if _f(r.get("montant_ht")) is not None]
         return sum(vals) if vals else None
 
@@ -599,6 +599,11 @@ def form_controls(d: dict) -> list:
                 lib = f"{r.get('compteur') or ''} {r.get('libelle') or ''}".strip()
                 a, n, q = _f(r.get("index_ancien")), _f(r.get("index_nouveau")), _f(r.get("quantite"))
                 q_compteur = tranche_total(d[sec][kind], i) if kind == "lignes" else q
+                if kind == "lignes" and q is not None and not _billed(r):
+                    tr = next((t for g, t in compteur_groupes(d[sec][kind]) if g == i), [])
+                    tq = [_f(d[sec][kind][j].get("quantite")) for j in tr if _f(d[sec][kind][j].get("quantite")) is not None]
+                    if tq:
+                        chk(f"{p}.quantite", f"Tranches {lib}", "Σ quantités des tranches = quantité du compteur", sum(tq), q, tol=0)
                 if a is not None and n is not None:
                     if n < a:
                         out.append({"champ": f"{p}.index_nouveau", "libelle": f"Index {lib}", "regle": "nouveau ≥ ancien",
@@ -634,8 +639,7 @@ def form_controls(d: dict) -> list:
                    ("fte_gaz", "FTE Gaz (9)")):
         q, pu = _f(tx[k].get("qte")), _f(tx[k].get("pu"))
         if q is not None and pu is not None:
-            chk(f"taxes.{k}.total", lib, "Total = Qté × P.U. / 1000" if pu >= 1 else "Total = Qté × P.U.",
-                q * pu / 1000 if pu >= 1 else q * pu, tx[k].get("total"))
+            chk(f"taxes.{k}.total", lib, "Total = Qté × P.U. imprimé (millimes ÷ 1000)", q * pu / 1000, tx[k].get("total"))
     parts = [_f(tx[k].get("total")) for k in ("contribution_cl", "contribution_rtt", "fte_electricite", "fte_gaz", "tva")]
     chk("taxes.total", "TOTAL TAXES (15)", "(6) + (7) + (8) + (9) + (10)",
         sum(p or 0 for p in parts) if any(p is not None for p in parts) else None, tx["total"])
@@ -703,18 +707,65 @@ def redundant_control(c: dict, codes: set) -> bool:
 # ═══════════════════════════════════════════════════════════════════════
 # Passerelles vers le reste du pipeline
 # ═══════════════════════════════════════════════════════════════════════
+_TRANCHE_RE = re.compile(r"^TRANCHE\s*\d*$", re.I)
+
+
+def _billed(l) -> bool:
+    """Ligne réellement facturée : P.U. > 0 (une ligne compteur récapitulative a un P.U. nul ou absent)."""
+    pu = _f(l.get("pu"))
+    return pu is not None and pu > 0
+
+
+def compteur_groupes(lignes: list) -> list:
+    """Regroupe chaque ligne compteur (index ou n° compteur) avec ses tranches.
+
+    Deux présentations existent sur les factures STEG :
+      A. la ligne compteur est elle-même la 1re tranche (P.U. > 0), suivie des autres tranches ;
+      B. la ligne compteur récapitule la quantité totale (P.U. nul), suivie de TRANCHE1/2/3.
+    Retour : [(i_compteur, [i_tranches])]. Une tranche est une ligne sans index ni compteur,
+    de même libellé que le compteur, sans libellé, ou libellée « TRANCHEn ».
+    """
+    groupes = []
+    for i, l in enumerate(lignes):
+        if l.get("index_nouveau") is None and l.get("index_ancien") is None and not l.get("compteur"):
+            continue
+        lib = (l.get("libelle") or "").upper()
+        tr = []
+        for j in range(i + 1, len(lignes)):
+            t = lignes[j]
+            tl = (t.get("libelle") or "").upper()
+            if t.get("index_nouveau") is not None or t.get("index_ancien") is not None or t.get("compteur"):
+                break
+            if tl in ("", lib) or _TRANCHE_RE.match(tl):
+                tr.append(j)
+            else:
+                break
+        groupes.append((i, tr))
+    return groupes
+
+
 def tranche_total(lignes: list, i: int):
-    """Quantité totale d'un compteur : sa ligne + les tranches suivantes (lignes sans index ni compteur)."""
-    q = _f(lignes[i].get("quantite"))
-    if q is None:
-        return None
-    lib = (lignes[i].get("libelle") or "").upper()
-    for l in lignes[i + 1:]:
-        if l.get("index_nouveau") is not None or l.get("compteur") or (l.get("libelle") or "").upper() not in ("", lib):
-            break
-        if _f(l.get("quantite")) is not None:
-            q += _f(l["quantite"])
-    return q
+    """Quantité totale relevée sur un compteur, sans jamais compter deux fois la même énergie."""
+    head = lignes[i]
+    tr = next((t for g, t in compteur_groupes(lignes) if g == i), [])
+    q = _f(head.get("quantite"))
+    tq = [_f(lignes[j].get("quantite")) for j in tr if _f(lignes[j].get("quantite")) is not None]
+    if _billed(head):                       # présentation A : compteur = 1re tranche
+        return None if q is None else q + sum(tq)
+    return q if q is not None else (sum(tq) if tq else None)   # présentation B : récapitulatif
+
+
+def lignes_montant(lignes: list) -> list:
+    """Lignes dont le montant HT compte dans les totaux : une ligne compteur récapitulative
+    (P.U. nul, suivie de tranches) est exclue, pour ne jamais compter deux fois la même énergie."""
+    recap = {i for i, tr in compteur_groupes(lignes) if tr and not _billed(lignes[i])}
+    return [l for i, l in enumerate(lignes) if i not in recap]
+
+
+def quantite_facturee(lignes: list) -> Optional[float]:
+    """kWh réellement facturés : Σ des lignes à P.U. > 0 (les lignes récapitulatives sont exclues)."""
+    q = [_f(l.get("quantite")) for l in lignes if _billed(l) and _f(l.get("quantite")) is not None]
+    return sum(q) if q else None
 
 
 def redevance_quantite(d: dict, sec: str, r: dict):
@@ -734,7 +785,7 @@ def steg_items(d: dict) -> list:
     """Lignes facturées (avec montant) au format attendu par le pipeline (description, qty, unit_price, amount, vat_rate)."""
     items = []
     for sec, nom, unite in (("electricite", "Électricité", "kWh"), ("gaz", "Gaz", "m³")):
-        for l in d[sec]["lignes"]:
+        for l in lignes_montant(d[sec]["lignes"]):
             if l.get("montant_ht") is not None and l.get("pu") is not None:
                 q = l.get("quantite")
                 items.append({"description": f"{nom} — {l.get('libelle') or ''}" + (f" ({q} {unite})" if q is not None else ""),
@@ -754,23 +805,23 @@ def steg_items(d: dict) -> list:
 def to_details(d: dict) -> dict:
     """donnees_steg → dictionnaire `details` attendu par steg_rules.check_steg_controls."""
     tx, m, e = d["taxes"], d["montants"], d["entete"]
-    index, bases, elec_q = [], [], 0.0
+    index, bases = [], []
     for sec in ("electricite", "gaz"):
-        for l in d[sec]["lignes"] + d[sec]["redevances"]:
+        for l in lignes_montant(d[sec]["lignes"]) + d[sec]["redevances"]:
             if _f(l.get("montant_ht")) is not None and _f(l.get("tva")) is not None:
                 bases.append([_f(l["montant_ht"]), _f(l["tva"])])
     for sec in ("electricite", "gaz"):
         lignes = d[sec]["lignes"]
-        for i, l in enumerate(lignes):
+        for i, _tr in compteur_groupes(lignes):
+            l = lignes[i]
             if l.get("index_nouveau") is not None and l.get("index_ancien") is not None:
                 index.append({"libelle": f"{l.get('compteur') or ''} {l.get('libelle') or ''}".strip(),
                               "qte": tranche_total(lignes, i), "nouveau": l["index_nouveau"], "ancien": l["index_ancien"]})
-    for l in d["electricite"]["lignes"]:
-        if l.get("pu") is not None and _f(l.get("quantite")) is not None:
-            elec_q += _f(l["quantite"])
+    elec_q = quantite_facturee(d["electricite"]["lignes"])
 
     def ssum(sec):
-        v = [_f(r.get("montant_ht")) for r in d[sec]["lignes"] + d[sec]["redevances"] if _f(r.get("montant_ht")) is not None]
+        v = [_f(r.get("montant_ht")) for r in lignes_montant(d[sec]["lignes"]) + d[sec]["redevances"]
+             if _f(r.get("montant_ht")) is not None]
         return round(sum(v), 3) if v else None
 
     contributions = [tx[k]["total"] for k in ("contribution_cl", "contribution_rtt", "fte_electricite", "fte_gaz")]
@@ -784,7 +835,8 @@ def to_details(d: dict) -> dict:
         "tva_seule": tx["tva"]["total"], "contributions": round(sum(_f(c) or 0 for c in contributions), 3),
         "total_taxes": tx["total"], "montant_total": m["montant_total"], "arrieres": m["arrieres"],
         "paiements_precedents": m["paiements_precedents"], "montant_a_payer": m["montant_a_payer"],
-        "elec_qte": elec_q or None, "somme_lignes_elec": ssum("electricite"), "somme_lignes_gaz": ssum("gaz"),
+        "elec_qte": elec_q,
+        "taxes_detail": {k: dict(tx[k]) for k in ("contribution_cl", "contribution_rtt", "fte_electricite", "fte_gaz", "tva")}, "somme_lignes_elec": ssum("electricite"), "somme_lignes_gaz": ssum("gaz"),
         "bases_tva": bases, "index": index,
     }
 

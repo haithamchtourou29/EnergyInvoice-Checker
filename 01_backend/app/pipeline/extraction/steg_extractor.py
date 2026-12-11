@@ -67,6 +67,18 @@ def _nombres_rubrique(text: str, num: int) -> list:
     return [float(x) for x in m.group(1).split()] if m else []
 
 
+def _taxe_detail(nums: list, total_seul: bool = False) -> dict:
+    """Nombres d'une ligne de taxe : [qté, P.U., total], [P.U., total] ou une valeur seule
+    (un P.U. sans consommation pour (6), (8), (9) ; le total pour (7))."""
+    if len(nums) >= 3:
+        return {"qte": nums[-3], "pu": nums[-2], "total": nums[-1]}
+    if len(nums) == 2:
+        return {"qte": None, "pu": nums[0], "total": nums[1]}
+    if len(nums) == 1:
+        return {"qte": None, "pu": None, "total": nums[0]} if total_seul else {"qte": None, "pu": nums[0], "total": 0.0}
+    return {"qte": None, "pu": None, "total": None}
+
+
 def _date_apres(lines: list, marqueur: str) -> Optional[str]:
     for i, l in enumerate(lines):
         if marqueur in l:
@@ -295,6 +307,9 @@ def extract_steg(text: str) -> tuple[DocumentLineage, dict]:
         "paiements_precedents": _rubrique(text, 18),
         "montant_a_payer": _a_payer(text),
         **stats,
+        # Qté et P.U. imprimés des rubriques (6)–(9) : base des contrôles de taxes (aucun taux fixe)
+        "taxes_detail": {k: _taxe_detail(t, total_seul=(k == "contribution_rtt")) for k, t in (
+            ("contribution_cl", t6), ("contribution_rtt", t7), ("fte_electricite", t8), ("fte_gaz", t9))},
     }
     logger.info(
         f"[STEG] n°={lineage.invoice_number.value} HT={subtotal} taxes={taxes} "

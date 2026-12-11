@@ -9,8 +9,7 @@ avec les règles de calcul de la facture STEG, rubrique par rubrique :
   (11)         Total Électricité = Σ lignes électricité (consommation + redevances)
   (12)         Total Gaz = Σ lignes gaz
   (14)         Total Consommation & Services = (11) + (12) + (13)
-  (6)          Contribution CL = quantité électricité × 0,005
-  (8)          FTE électricité = quantité électricité × 0,005
+  (6)–(9)      Contribution CL, RTT, FTE électricité / gaz = Qté × P.U. imprimé (millimes ÷ 1000)
   (10)         TVA = Σ montant HT × taux de la ligne
   (15)         TOTAL TAXES = (6) + (7) + (8) + (9) + (10)
   (16)         MONTANT TOTAL = (14) + (15)
@@ -26,7 +25,6 @@ from datetime import date
 from typing import Optional
 
 TOL = 0.01  # DT (1 centime ; la facture est imprimée au millime)
-TAUX_CONTRIBUTION = 0.005  # DT par kWh : 5 millimes
 
 
 def _num(v) -> Optional[float]:
@@ -73,12 +71,21 @@ def check_steg_controls(d: dict) -> list:
     controls.append(_ctrl("STEG_TOTAL_CONSO", "Total Consommation & Services (14)", "(11) + (12) + (13)",
                           None if t11 is None else t11 + (t12 or 0) + (t13 or 0), d.get("total_conso_services")))
 
-    # Taxes
-    qte = _num(d.get("elec_qte"))
-    controls.append(_ctrl("STEG_CONTRIBUTION_CL", "Contribution CL (6)", "qté électricité × 0,005",
-                          None if qte is None else qte * TAUX_CONTRIBUTION, d.get("contribution_cl")))
-    controls.append(_ctrl("STEG_FTE_ELECTRICITE", "FTE Électricité (8)", "qté électricité × 0,005",
-                          None if qte is None else qte * TAUX_CONTRIBUTION, d.get("fte_electricite")))
+    # Taxes (6) à (9) : Total = Qté × P.U. imprimés sur la facture (P.U. en millimes ÷ 1000).
+    # Aucun taux fixe : un P.U. absent rend le contrôle non vérifiable.
+    det = d.get("taxes_detail") or {}
+    for key, code, libelle in (("contribution_cl", "STEG_CONTRIBUTION_CL", "Contribution CL (6)"),
+                               ("contribution_rtt", "STEG_CONTRIBUTION_RTT", "Contribution RTT (7)"),
+                               ("fte_electricite", "STEG_FTE_ELECTRICITE", "FTE Électricité (8)"),
+                               ("fte_gaz", "STEG_FTE_GAZ", "FTE Gaz (9)")):
+        t = det.get(key) or {}
+        q, pu = _num(t.get("qte")), _num(t.get("pu"))
+        if q is None and pu is not None and key in ("contribution_cl", "fte_electricite"):
+            q = _num(d.get("elec_qte"))   # quantité non imprimée : kWh facturés (lignes à P.U. > 0)
+        if pu is None:
+            continue
+        controls.append(_ctrl(code, libelle, "Qté × P.U. imprimé (millimes ÷ 1000)",
+                              None if q is None else q * pu / 1000, d.get(key)))
     bases = d.get("bases_tva") or []
     controls.append(_ctrl("STEG_TVA", "TVA (10)", "Σ montant HT × taux de la ligne",
                           sum(ht * taux / 100 for ht, taux in bases) if bases else None, d.get("tva_seule")))

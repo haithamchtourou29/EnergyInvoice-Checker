@@ -120,6 +120,38 @@ class TestStegLayout(unittest.TestCase):
         pv["energie_nette"] = 900
         self.assertIn("photovoltaique.energie_nette", {c["champ"] for c in SL.form_controls(d) if not c["ok"]})
 
+    def test_compteur_recapitulatif_et_tranches(self):
+        """Ligne compteur = quantité totale (P.U. nul), TRANCHE1/2/3 = détail : jamais additionnés."""
+        from app.pipeline.validation.steg_rules import check_steg_controls
+        d = SL.empty_steg()
+        d["electricite"]["lignes"] = [
+            dict(SL.empty_line(), compteur="100001", libelle="ECLAIRAGE", index_ancien=40000, index_nouveau=41429,
+                 quantite=1429, pu=0, nb_mois=4, puissance=7),
+            dict(SL.empty_line(), libelle="TRANCHE1", quantite=800, pu=0.176, montant_ht=140.8, tva=13),
+            dict(SL.empty_line(), libelle="TRANCHE2", quantite=400, pu=0.218, montant_ht=87.2, tva=13),
+            dict(SL.empty_line(), libelle="TRANCHE3", quantite=229, pu=0.341, montant_ht=78.089, tva=13),
+        ]
+        d["electricite"]["total"] = 306.089
+        d["taxes"]["contribution_cl"] = {"qte": 1429, "pu": 5, "total": 7.145}
+        d["taxes"]["fte_electricite"] = {"qte": 1429, "pu": 1, "total": 1.429}
+        det = SL.to_details(d)
+        self.assertEqual(det["elec_qte"], 1429)
+        self.assertEqual(det["index"][0]["qte"], 1429)
+        self.assertEqual(det["somme_lignes_elec"], 306.089)
+        ctr = {c["code"]: c for c in check_steg_controls(det)}
+        for code in ("STEG_CONTRIBUTION_CL", "STEG_FTE_ELECTRICITE", "STEG_QUANTITE_INDEX", "STEG_TOTAL_ELECTRICITE"):
+            self.assertTrue(ctr[code]["ok"], code)
+        self.assertEqual(ctr["STEG_FTE_ELECTRICITE"]["attendu"], 1.429)
+        self.assertEqual([c for c in SL.form_controls(d) if not c["ok"]], [])
+        # une tranche fausse est signalée
+        d["electricite"]["lignes"][3]["quantite"] = 300
+        self.assertIn("electricite.lignes.0.quantite", {c["champ"] for c in SL.form_controls(d) if not c["ok"]})
+
+    def test_taxes_sans_pu_non_verifiables(self):
+        from app.pipeline.validation.steg_rules import check_steg_controls
+        ctr = check_steg_controls({"elec_qte": 1429, "contribution_cl": 7.145, "fte_electricite": 1.429})
+        self.assertNotIn("STEG_CONTRIBUTION_CL", {c["code"] for c in ctr})   # aucun taux fixe
+
 
 if __name__ == "__main__":
     unittest.main()

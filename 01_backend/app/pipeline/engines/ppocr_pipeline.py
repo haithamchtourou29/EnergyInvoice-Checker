@@ -41,6 +41,10 @@ class PPOCRPipeline:
             if is_steg_invoice(pdf_text):
                 lineage, steg_details = extract_steg(pdf_text)
                 steg_donnees = self._steg_pdf_form(image_path, pdf_text, lineage)
+                if steg_donnees:
+                    # Règles communes : quantités, P.U. des taxes et index issus du formulaire
+                    steg_details = {**steg_details, **{k: v for k, v in steg_layout.to_details(steg_donnees).items()
+                                                       if v not in (None, [], {})}}
 
         if lineage is not None:
             ocr_rows = []
@@ -219,6 +223,8 @@ class PPOCRPipeline:
                        + (f", {len(steg_failed)} anomalie(s)." if steg_failed else ".")).strip()
             fin_report = {**fin_report, "steg": {
                 "controles": controls,
+                "details": {k: steg_details.get(k) for k in ("elec_qte", "taxes_detail", "index", "bases_tva",
+                                                              "somme_lignes_elec", "somme_lignes_gaz")},
                 "montants": {k: steg_details.get(k) for k in (
                     "total_electricite", "total_gaz", "total_services", "total_conso_services",
                     "contribution_cl", "contribution_rtt", "fte_electricite", "fte_gaz", "tva_seule",

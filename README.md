@@ -243,6 +243,11 @@ place un badge rouge à côté du champ concerné.
   nouveau − ancien (somme des tranches), moyenne = qté / mois, HT = qté × P.U., (11) à (16),
   (19) = partie entière de (16) + (17) + (18), montant CCP = (19), référence CCP, dates,
   bilan photovoltaïque, échéancier des services.
+- **Taxes (6)–(9)** : Total = Qté × P.U. imprimés sur la facture (millimes ÷ 1000), jamais un
+  taux fixe. La ligne compteur récapitulative et ses tranches (TRANCHE1/2/3) ne sont jamais
+  additionnées.
+- **Revalidation sans OCR** des factures déjà en base : `01_backend/maintenance/revalider_steg.py`
+  (`--sauvegarde DOSSIER`, simulation par défaut, `--appliquer`).
 - **Stockage** : `factures.document_consensus → financial_report.steg.donnees` (JSONB) ;
   les factures existantes ne sont pas modifiées.
 - **Libellés photovoltaïques** configurables : `01_backend/app/config/steg_pv.json`.
@@ -252,7 +257,7 @@ place un badge rouge à côté du champ concerné.
 ```powershell
 cd 05_tests
 $env:PYTHONPATH = "..\01_backend"
-python run_all_tests.py          # 36 tests unitaires (dont 20 sur les factures STEG)
+python run_all_tests.py          # 38 tests unitaires (dont 22 sur les factures STEG)
 python test_phase2_lineage.py    # 9 tests de traçabilité (lineage)
 python test_new_validation.py    # scénarios du FinancialReconciliator
 python test_num_conversion.py    # conversion des nombres
