@@ -314,6 +314,5 @@ d'extraction, environ 17 s par facture sur CPU.
 | Document | Contenu |
 |----------|---------|
 | [`06_docs/ARCHITECTURE.md`](06_docs/ARCHITECTURE.md) | Pipeline détaillé, rôle de chaque module |
-| [`06_docs/PLAN_FINAL_P33.md`](06_docs/PLAN_FINAL_P33.md) | Plan de réalisation et contrat d'API |
 | [`06_docs/SUPPORT_SOUTENANCE.md`](06_docs/SUPPORT_SOUTENANCE.md) | Support de la soutenance |
 | [`06_docs/Feuille_de_Route_Binome_P33.pdf`](06_docs/Feuille_de_Route_Binome_P33.pdf) | Feuille de route du binôme |
